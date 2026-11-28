@@ -139,49 +139,44 @@ const [values, setValues] = useState<Values>(initial);
       <section className="section">
         <h2 className="section-title">{t("站点信息")}</h2>
         <div className="site-form">
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("站点名")}</span>
+          <label className="field">
+            <span className="field-label">{t("站点名")}</span>
             <input
-              className="col-12 col-sm-10"
               name="_siteName"
               value={values.siteName}
               onChange={(e) => set("siteName", e.target.value)}
               required
             />
           </label>
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("简介")}</span>
+          <label className="field">
+            <span className="field-label">{t("简介")}</span>
             <textarea
-              className="col-12 col-sm-10"
               name="_description"
               value={values.description}
               onChange={(e) => set("description", e.target.value)}
               rows={2}
             />
           </label>
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("作者")}</span>
+          <label className="field">
+            <span className="field-label">{t("作者")}</span>
             <input
-              className="col-12 col-sm-10"
               name="_author"
               value={values.author}
               onChange={(e) => set("author", e.target.value)}
             />
           </label>
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("标题")}</span>
+          <label className="field">
+            <span className="field-label">{t("标题")}</span>
             <input
-              className="col-12 col-sm-10"
               name="_seoTitle"
               value={values.seoTitle}
               onChange={(e) => set("seoTitle", e.target.value)}
               placeholder={t("留空用站点名")}
             />
           </label>
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("描述")}</span>
+          <label className="field">
+            <span className="field-label">{t("描述")}</span>
             <textarea
-              className="col-12 col-sm-10"
               name="_seoDescription"
               value={values.seoDescription}
               onChange={(e) => set("seoDescription", e.target.value)}
@@ -189,10 +184,9 @@ const [values, setValues] = useState<Values>(initial);
               placeholder={t("留空用简介")}
             />
           </label>
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("关键词")}</span>
+          <label className="field">
+            <span className="field-label">{t("关键词")}</span>
             <input
-              className="col-12 col-sm-10"
               name="_seoKeywords"
               value={values.seoKeywords}
               onChange={(e) => set("seoKeywords", e.target.value)}
@@ -223,10 +217,9 @@ const [values, setValues] = useState<Values>(initial);
             onChange={(v) => set("ogImage", v)}
             placeholder={t("图片地址，留空用默认渐变图标")}
           />
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("每页文章数")}</span>
+          <label className="field">
+            <span className="field-label">{t("每页文章数")}</span>
             <input
-              className="col-12 col-sm-10"
               name="_postsPerPage"
               type="number"
               min={1}
@@ -235,31 +228,27 @@ const [values, setValues] = useState<Values>(initial);
               onChange={(e) => set("postsPerPage", Number(e.target.value))}
             />
           </label>
-          <div className="field row gx-0 align-items-start">
-            <label className="field-label col-12 col-sm-2" htmlFor="autosave-minutes">
+          <div className="field">
+            <label className="field-label" htmlFor="autosave-minutes">
               {t("自动暂存间隔（分钟）")}
             </label>
-            <div className="col-12 col-sm-10">
-              <input
-                id="autosave-minutes"
-                name="_autosaveMinutes"
-                type="number"
-                min={0}
-                max={1440}
-                step={1}
-                className="w-100"
-                value={values.autosaveMinutes}
-                onChange={(e) => set("autosaveMinutes", Number(e.target.value))}
-              />
-              <span className="field-hint">
-                {t("填 0 关闭；草稿只存在写作这台设备的浏览器里")}
-              </span>
-            </div>
-          </div>
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("页脚文字")}</span>
             <input
-              className="col-12 col-sm-10"
+              id="autosave-minutes"
+              name="_autosaveMinutes"
+              type="number"
+              min={0}
+              max={1440}
+              step={1}
+              value={values.autosaveMinutes}
+              onChange={(e) => set("autosaveMinutes", Number(e.target.value))}
+            />
+            <span className="field-hint">
+              {t("填 0 关闭；草稿只存在写作这台设备的浏览器里")}
+            </span>
+          </div>
+          <label className="field">
+            <span className="field-label">{t("页脚文字")}</span>
+            <input
               name="_footerText"
               value={values.footerText}
               onChange={(e) => set("footerText", e.target.value)}
@@ -310,10 +299,9 @@ const [values, setValues] = useState<Values>(initial);
       <section className="section">
         <h2 className="section-title">{t("安全")}</h2>
         <div className="site-form">
-          <label className="field row gx-0 align-items-start">
-            <span className="field-label col-12 col-sm-2">{t("通知邮箱")}</span>
+          <label className="field">
+            <span className="field-label">{t("通知邮箱")}</span>
             <input
-              className="col-12 col-sm-10"
               name="_notifyEmail"
               type="email"
               value={values.notifyEmail}

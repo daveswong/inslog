@@ -520,7 +520,7 @@ pre.secret-key {
   border: 1px solid var(--line);
 }
 
-/* 设置页表单：左标签右输入，窄屏堆叠成上下 */
+/* 设置页表单：标签在上、输入框在下 */
 .site-form {
   max-width: 40rem;
 }
@@ -566,11 +566,12 @@ pre.secret-key {
 }
 
 .field {
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.9rem;
 }
 
 .field-label {
-  padding-top: 0.45rem;
+  display: block;
+  margin-bottom: 0.3rem;
   font-size: 0.85rem;
   line-height: 1.6;
   color: var(--muted);
