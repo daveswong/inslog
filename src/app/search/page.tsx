@@ -63,7 +63,7 @@ export default async function SearchPage({ searchParams }: Props) {
           <>
             <ul className="post-list list-unstyled m-0 p-0">
               {items.map((post) => (
-                <li className="post-item d-flex align-items-baseline" key={post.slug}>
+                <li className="d-flex align-items-baseline gap-3" key={post.slug}>
                   <time
                     className="post-date flex-shrink-0"
                     dateTime={formatDate(postDisplayDate(post))}
