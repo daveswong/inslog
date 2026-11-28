@@ -84,11 +84,6 @@ a:hover {
   text-decoration: underline;
 }
 
-.site {
-  max-width: 720px;
-  padding: 3rem 1.25rem 4rem;
-}
-
 .site-head {
   margin-bottom: 2.5rem;
 }

@@ -64,7 +64,7 @@ export default async function PostPage({ params }: Props) {
   const date = formatDate(postDisplayDate(post));
 
   return (
-    <main className="site mx-auto">
+    <main className="container mx-auto py-5 col-md-9 col-lg-6">
       <article>
         <header className="post-head">
           <h1 className="post-head-title">{post.title}</h1>

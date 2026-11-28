@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: Props) {
     : { items: [], total: 0 };
 
   return (
-    <main className="site mx-auto">
+    <main className="container mx-auto py-5 col-md-9 col-lg-6">
       <header className="site-head">
         <h1 className="site-title">
           <a href="/">{t("搜索")}</a>

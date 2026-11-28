@@ -64,7 +64,7 @@ export default async function SettingsPage() {
   );
 
   return (
-    <main className="site mx-auto">
+    <main className="container mx-auto py-5 col-md-9 col-lg-6">
       <header className="site-head">
         <h1 className="site-title">{t("站点设置")}</h1>
         {fileIssue && (
