@@ -497,11 +497,6 @@ pre.secret-key {
   border: 1px solid var(--line);
 }
 
-/* 设置页表单宽度 */
-.site-form {
-  max-width: 40rem;
-}
-
 /* 自定义社交链接：标题 + 网址 + 删除，一行一条 */
 .social-row {
   gap: 0.5rem;

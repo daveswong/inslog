@@ -138,7 +138,7 @@ export default function SettingsForm({
 
       <section className="section">
         <h2 className="section-title">{t("站点信息")}</h2>
-        <div className="site-form">
+        <div>
           <div className="mb-3">
             <label className="form-label" htmlFor="siteName">{t("站点名")}</label>
             <input
@@ -210,7 +210,7 @@ export default function SettingsForm({
 
       <section className="section">
         <h2 className="section-title">{t("外观")}</h2>
-        <div className="site-form">
+        <div>
           <ImageField
             name="_favicon"
             label={t("网站图标")}
@@ -276,7 +276,7 @@ export default function SettingsForm({
 
       <section className="section">
         <h2 className="section-title">{t("社交链接")}</h2>
-        <div className="site-form">
+        <div>
           {values.social.map((link, index) => (
             // key 用稳定的 id，不用下标：
             // 下标作 key 时，删掉中间一条，React 会复用错误的 DOM 节点，
@@ -313,7 +313,7 @@ export default function SettingsForm({
 
       <section className="section">
         <h2 className="section-title">{t("安全")}</h2>
-        <div className="site-form">
+        <div>
           <div className="mb-3">
             <label className="form-label" htmlFor="notifyEmail">{t("通知邮箱")}</label>
             <input
