@@ -88,56 +88,54 @@ export default function ImageField({
   };
 
   return (
-    <div className="field image-field">
-      <label className="field-label" htmlFor={inputId}>
+    <div className="mb-3">
+      <label className="form-label" htmlFor={inputId}>
         {label}
       </label>
-      {/* 容器：控件、说明、预览从上到下排 */}
-      <div className="image-field-body">
-        <div className="image-field-row d-flex flex-wrap align-items-center">
-          <input
-            id={inputId}
-            name={name}
-            className="w-100"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder={placeholder}
-          />
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <input
+          id={inputId}
+          name={name}
+          className="form-control"
+          style={{ flex: "1 1 220px" }}
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder={placeholder}
+        />
+        <button
+          className="btn btn-outline-light btn-plain"
+          type="button"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+        >
+          {busy ? t("上传中…") : t("上传图片")}
+        </button>
+        {url && (
           <button
             className="btn btn-outline-light btn-plain"
             type="button"
             disabled={busy}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => setUrl("")}
           >
-            {busy ? t("上传中…") : t("上传图片")}
+            {t("清除")}
           </button>
-          {url && (
-            <button
-              className="btn btn-outline-light btn-plain"
-              type="button"
-              disabled={busy}
-              onClick={() => setUrl("")}
-            >
-              {t("清除")}
-            </button>
-          )}
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={onFile}
-        />
-        {hint && <span className="field-hint">{hint}</span>}
-        {url && (
-          <div className={`image-preview image-preview-${ratio}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt="" />
-          </div>
         )}
-        {error && <span className="form-error">{error}</span>}
       </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={onFile}
+      />
+      {hint && <div className="form-text">{hint}</div>}
+      {url && (
+        <div className={`image-preview image-preview-${ratio}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt="" />
+        </div>
+      )}
+      {error && <span className="form-error">{error}</span>}
     </div>
   );
 }

@@ -313,24 +313,6 @@ a:hover {
   margin-top: 1rem;
 }
 
-.image-field-body {
-  min-width: 0;
-}
-
-.image-field-row {
-  gap: 0.5rem;
-}
-
-.image-field-row input {
-  flex: 1 1 220px;
-  min-width: 180px;
-}
-
-.image-field-row .btn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
 .field-hint {
   display: block;
   margin-top: 0.35rem;
@@ -520,7 +502,7 @@ pre.secret-key {
   border: 1px solid var(--line);
 }
 
-/* 设置页表单：标签在上、输入框在下 */
+/* 设置页表单宽度 */
 .site-form {
   max-width: 40rem;
 }
@@ -563,43 +545,6 @@ pre.secret-key {
 
 .form-group:first-child {
   margin-top: 0;
-}
-
-.field {
-  margin-bottom: 0.9rem;
-}
-
-.field-label {
-  display: block;
-  margin-bottom: 0.3rem;
-  font-size: 0.85rem;
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-.field input,
-.field textarea,
-.field select {
-  width: 100%;
-  padding: 0.45rem 0.7rem;
-  font-family: inherit;
-  font-size: 0.9rem;
-  line-height: 1.6;
-  color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  outline: none;
-}
-
-.field input:focus,
-.field textarea:focus,
-.field select:focus {
-  border-color: var(--muted);
-}
-
-.field textarea {
-  resize: vertical;
 }
 
 .form-actions {

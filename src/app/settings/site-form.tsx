@@ -82,10 +82,10 @@ export default function SettingsForm({
   securityExtras,
   storageProvider,
 }: Props) {
-const t = useT();
-const [state, action, pending] = useActionState(saveSiteSettings, initialState);
+  const t = useT();
+  const [state, action, pending] = useActionState(saveSiteSettings, initialState);
   const initial = toValues(settings);
-const [values, setValues] = useState<Values>(initial);
+  const [values, setValues] = useState<Values>(initial);
 
   // 保存成功后服务端会把新的 settings 传回来（router.refresh）。
   // 不同步的话 values 还是旧值，表单会一直显示「有未保存的改动」，
@@ -118,7 +118,7 @@ const [values, setValues] = useState<Values>(initial);
   const removeLink = (index: number) =>
     set("social", values.social.filter((_, i) => i !== index));
 
-  // 这些是可编辑字段的展示名；可见控件用 _ 前缀命名，避免和下面提交的隐藏字段同名
+  // 可见控件用 _ 前缀命名，避免和下面提交的隐藏字段同名
   return (
     <form action={action}>
       {dirtyKeys.map((key) => (
@@ -139,60 +139,72 @@ const [values, setValues] = useState<Values>(initial);
       <section className="section">
         <h2 className="section-title">{t("站点信息")}</h2>
         <div className="site-form">
-          <label className="field">
-            <span className="field-label">{t("站点名")}</span>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="siteName">{t("站点名")}</label>
             <input
+              className="form-control"
+              id="siteName"
               name="_siteName"
               value={values.siteName}
               onChange={(e) => set("siteName", e.target.value)}
               required
             />
-          </label>
-          <label className="field">
-            <span className="field-label">{t("简介")}</span>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="description">{t("简介")}</label>
             <textarea
+              className="form-control"
+              id="description"
               name="_description"
               value={values.description}
               onChange={(e) => set("description", e.target.value)}
               rows={2}
             />
-          </label>
-          <label className="field">
-            <span className="field-label">{t("作者")}</span>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="author">{t("作者")}</label>
             <input
+              className="form-control"
+              id="author"
               name="_author"
               value={values.author}
               onChange={(e) => set("author", e.target.value)}
             />
-          </label>
-          <label className="field">
-            <span className="field-label">{t("标题")}</span>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="seoTitle">{t("标题")}</label>
             <input
+              className="form-control"
+              id="seoTitle"
               name="_seoTitle"
               value={values.seoTitle}
               onChange={(e) => set("seoTitle", e.target.value)}
               placeholder={t("留空用站点名")}
             />
-          </label>
-          <label className="field">
-            <span className="field-label">{t("描述")}</span>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="seoDescription">{t("描述")}</label>
             <textarea
+              className="form-control"
+              id="seoDescription"
               name="_seoDescription"
               value={values.seoDescription}
               onChange={(e) => set("seoDescription", e.target.value)}
               rows={2}
               placeholder={t("留空用简介")}
             />
-          </label>
-          <label className="field">
-            <span className="field-label">{t("关键词")}</span>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="seoKeywords">{t("关键词")}</label>
             <input
+              className="form-control"
+              id="seoKeywords"
               name="_seoKeywords"
               value={values.seoKeywords}
               onChange={(e) => set("seoKeywords", e.target.value)}
               placeholder={t("用逗号分隔")}
             />
-          </label>
+          </div>
         </div>
       </section>
 
@@ -217,9 +229,11 @@ const [values, setValues] = useState<Values>(initial);
             onChange={(v) => set("ogImage", v)}
             placeholder={t("图片地址，留空用默认渐变图标")}
           />
-          <label className="field">
-            <span className="field-label">{t("每页文章数")}</span>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="postsPerPage">{t("每页文章数")}</label>
             <input
+              className="form-control"
+              id="postsPerPage"
               name="_postsPerPage"
               type="number"
               min={1}
@@ -227,12 +241,11 @@ const [values, setValues] = useState<Values>(initial);
               value={values.postsPerPage}
               onChange={(e) => set("postsPerPage", Number(e.target.value))}
             />
-          </label>
-          <div className="field">
-            <label className="field-label" htmlFor="autosave-minutes">
-              {t("自动暂存间隔（分钟）")}
-            </label>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="autosave-minutes">{t("自动暂存间隔（分钟）")}</label>
             <input
+              className="form-control"
               id="autosave-minutes"
               name="_autosaveMinutes"
               type="number"
@@ -242,19 +255,21 @@ const [values, setValues] = useState<Values>(initial);
               value={values.autosaveMinutes}
               onChange={(e) => set("autosaveMinutes", Number(e.target.value))}
             />
-            <span className="field-hint">
+            <div className="form-text">
               {t("填 0 关闭；草稿只存在写作这台设备的浏览器里")}
-            </span>
+            </div>
           </div>
-          <label className="field">
-            <span className="field-label">{t("页脚文字")}</span>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="footerText">{t("页脚文字")}</label>
             <input
+              className="form-control"
+              id="footerText"
               name="_footerText"
               value={values.footerText}
               onChange={(e) => set("footerText", e.target.value)}
               placeholder={t("留空则显示 © 2026。填了就整段替换它。")}
             />
-          </label>
+          </div>
         </div>
         {appearanceExtras && <div className="settings-extras">{appearanceExtras}</div>}
       </section>
@@ -299,15 +314,17 @@ const [values, setValues] = useState<Values>(initial);
       <section className="section">
         <h2 className="section-title">{t("安全")}</h2>
         <div className="site-form">
-          <label className="field">
-            <span className="field-label">{t("通知邮箱")}</span>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="notifyEmail">{t("通知邮箱")}</label>
             <input
+              className="form-control"
+              id="notifyEmail"
               name="_notifyEmail"
               type="email"
               value={values.notifyEmail}
               onChange={(e) => set("notifyEmail", e.target.value)}
             />
-          </label>
+          </div>
         </div>
         {securityExtras && <div className="settings-extras">{securityExtras}</div>}
       </section>
