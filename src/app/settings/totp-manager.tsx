@@ -157,7 +157,7 @@ export default function TotpManager({
             aria-label={t("6 位验证码")}
           />
           <button
-            className="btn btn-outline-light btn-plain"
+            className="btn btn-outline-light btn-plain rounded-0"
             type="button"
             onClick={confirmBind}
             disabled={busy}
@@ -165,7 +165,7 @@ export default function TotpManager({
             {bound ? t("验证并请求更换") : t("验证并绑定")}
           </button>
           <button
-            className="btn btn-outline-light btn-plain"
+            className="btn btn-outline-light btn-plain rounded-0"
             type="button"
             onClick={reset}
             disabled={busy}
@@ -187,7 +187,7 @@ export default function TotpManager({
           <p className="notice">{t("已经绑了一把验证器。")}</p>
           <div className="tag-list d-flex flex-wrap">
             <button
-              className="btn btn-outline-light btn-plain"
+              className="btn btn-outline-light btn-plain rounded-0"
               type="button"
               onClick={begin}
               disabled={busy || !mailReady}
@@ -196,7 +196,7 @@ export default function TotpManager({
               {t("换一把")}
             </button>
             <button
-              className="btn btn-outline-light btn-plain"
+              className="btn btn-outline-light btn-plain rounded-0"
               type="button"
               onClick={disable}
               disabled={busy || !mailReady}
@@ -216,7 +216,7 @@ export default function TotpManager({
         <>
           <p className="notice">{t("还没有绑定验证器。")}</p>
           <button
-            className="btn btn-outline-light btn-plain"
+            className="btn btn-outline-light btn-plain rounded-0"
             type="button"
             onClick={begin}
             disabled={busy || !mailReady}

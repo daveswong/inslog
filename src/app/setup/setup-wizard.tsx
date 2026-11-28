@@ -313,7 +313,7 @@ export default function SetupWizard({
 
       <div className="setup-nav d-flex flex-wrap align-items-center">
         <button
-          className="btn btn-outline-light btn-plain"
+          className="btn btn-outline-light btn-plain rounded-0"
           type="button"
           disabled={!canGenerate || pending || busy || checkDone}
           onClick={generateEnv}
@@ -322,7 +322,7 @@ export default function SetupWizard({
         </button>
         {dbConfigured && (
           <button
-            className="btn btn-outline-light btn-plain"
+            className="btn btn-outline-light btn-plain rounded-0"
             type="button"
             disabled={busy || pending || checkDone}
             onClick={() => void checkConfig()}

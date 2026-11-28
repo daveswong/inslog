@@ -44,7 +44,7 @@ export default async function SearchPage({ searchParams }: Props) {
             placeholder={t("搜索文章")}
             aria-label={t("搜索文章")}
           />
-          <button className="btn btn-outline-light btn-plain" type="submit">
+          <button className="btn btn-outline-light btn-plain rounded-0" type="submit">
             
             {t("搜索")}
           </button>
@@ -73,7 +73,7 @@ export default async function SearchPage({ searchParams }: Props) {
                   <span className="post-title">
                     <a href={`/posts/${post.slug}`}>{post.title}</a>
                     {postFlags(post).map((flag) => (
-                      <span className="badge post-badge" key={flag}>
+                      <span className="badge post-badge rounded-0" key={flag}>
                         {flag}
                       </span>
                     ))}

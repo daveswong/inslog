@@ -195,7 +195,7 @@ export default function LoginForm({
         </p>
         <p className="notice">{t(RECOVERY_DELETE_HINT)}</p>
         <button
-          className="btn btn-outline-light btn-plain"
+          className="btn btn-outline-light btn-plain rounded-0"
           type="button"
           onClick={go}
         >
@@ -208,7 +208,7 @@ export default function LoginForm({
   return (
     <section className="section">
       <button
-        className="btn btn-outline-light btn-plain"
+        className="btn btn-outline-light btn-plain rounded-0"
         type="button"
         disabled={busy || !passkeyReady}
         onClick={loginWithPasskey}
@@ -232,7 +232,7 @@ export default function LoginForm({
           disabled={!totpReady}
         />
         <button
-          className="btn btn-outline-light btn-plain"
+          className="btn btn-outline-light btn-plain rounded-0"
           type="submit"
           disabled={busy || !totpReady || code.length !== 6}
         >
@@ -271,7 +271,7 @@ export default function LoginForm({
               disabled={!recoveryReady || recoveryMissing}
             />
             <button
-              className="btn btn-outline-light btn-plain"
+              className="btn btn-outline-light btn-plain rounded-0"
               type="submit"
               disabled={
                 busy ||
@@ -287,7 +287,7 @@ export default function LoginForm({
           <div className="row g-2 align-items-center mt-3">
             <div className="col-12 col-sm-auto">
               <button
-                className="btn btn-outline-light btn-plain text-nowrap"
+                className="btn btn-outline-light btn-plain text-nowrap rounded-0"
                 type="button"
                 onClick={() => void generateRecoveryToken()}
               >
@@ -303,7 +303,7 @@ export default function LoginForm({
                 </div>
                 <div className="col-12 col-sm-auto">
                   <button
-                    className="btn btn-outline-light btn-plain text-nowrap"
+                    className="btn btn-outline-light btn-plain text-nowrap rounded-0"
                     type="button"
                     onClick={() => void copyRecoveryToken()}
                   >

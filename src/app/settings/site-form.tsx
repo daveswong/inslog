@@ -142,7 +142,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="siteName">{t("站点名")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="siteName"
               name="_siteName"
               value={values.siteName}
@@ -153,7 +153,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="description">{t("简介")}</label>
             <textarea
-              className="form-control"
+              className="form-control rounded-0"
               id="description"
               name="_description"
               value={values.description}
@@ -164,7 +164,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="author">{t("作者")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="author"
               name="_author"
               value={values.author}
@@ -174,7 +174,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="seoTitle">{t("标题")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="seoTitle"
               name="_seoTitle"
               value={values.seoTitle}
@@ -185,7 +185,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="seoDescription">{t("描述")}</label>
             <textarea
-              className="form-control"
+              className="form-control rounded-0"
               id="seoDescription"
               name="_seoDescription"
               value={values.seoDescription}
@@ -197,7 +197,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="seoKeywords">{t("关键词")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="seoKeywords"
               name="_seoKeywords"
               value={values.seoKeywords}
@@ -232,7 +232,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="postsPerPage">{t("每页文章数")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="postsPerPage"
               name="_postsPerPage"
               type="number"
@@ -245,7 +245,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="autosave-minutes">{t("自动暂存间隔（分钟）")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="autosave-minutes"
               name="_autosaveMinutes"
               type="number"
@@ -262,7 +262,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="footerText">{t("页脚文字")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="footerText"
               name="_footerText"
               value={values.footerText}
@@ -297,7 +297,7 @@ export default function SettingsForm({
                 aria-label={t("第 {n} 条社交链接的地址", { n: index + 1 })}
               />
               <button
-                className="btn btn-outline-light btn-plain"
+                className="btn btn-outline-light btn-plain rounded-0"
                 type="button"
                 onClick={() => removeLink(index)}
               >
@@ -305,7 +305,7 @@ export default function SettingsForm({
               </button>
             </div>
           ))}
-          <button className="btn btn-outline-light btn-plain" type="button" onClick={addLink}>
+          <button className="btn btn-outline-light btn-plain rounded-0" type="button" onClick={addLink}>
             {t("添加")}
           </button>
         </div>
@@ -317,7 +317,7 @@ export default function SettingsForm({
           <div className="mb-3">
             <label className="form-label" htmlFor="notifyEmail">{t("通知邮箱")}</label>
             <input
-              className="form-control"
+              className="form-control rounded-0"
               id="notifyEmail"
               name="_notifyEmail"
               type="email"
@@ -331,7 +331,7 @@ export default function SettingsForm({
 
       <div className="form-actions d-flex align-items-center">
         <button
-          className="btn btn-outline-light btn-plain"
+          className="btn btn-outline-light btn-plain rounded-0"
           type="submit"
           disabled={pending || !dirty}
         >

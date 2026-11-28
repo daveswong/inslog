@@ -146,7 +146,7 @@ export default function PasskeyManager({
                 {key.lastUsedAt && t(" · 最近使用 {date}", { date: key.lastUsedAt.slice(0, 10) })}
               </span>
               <button
-                className="btn btn-outline-light btn-plain"
+                className="btn btn-outline-light btn-plain rounded-0"
                 type="button"
                 disabled={busy || !mailReady}
                 onClick={() => remove(key.credentialId)}
@@ -161,7 +161,7 @@ export default function PasskeyManager({
 
       {authorized ? (
         <button
-          className="btn btn-outline-light btn-plain"
+          className="btn btn-outline-light btn-plain rounded-0"
           type="button"
           disabled={busy}
           onClick={bind}
@@ -171,7 +171,7 @@ export default function PasskeyManager({
         </button>
       ) : (
         <button
-          className="btn btn-outline-light btn-plain"
+          className="btn btn-outline-light btn-plain rounded-0"
           type="button"
           disabled={busy || !mailReady}
           onClick={requestAdd}

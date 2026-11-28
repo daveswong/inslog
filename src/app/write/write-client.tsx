@@ -341,7 +341,7 @@ export default function WriteClient({
         </div>
         <div className="write-action-row d-flex flex-wrap align-items-center">
           <button
-            className="btn btn-outline-light btn-plain"
+            className="btn btn-outline-light btn-plain rounded-0"
             type="button"
             disabled={saving}
             onClick={handleSave}

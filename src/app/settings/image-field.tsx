@@ -96,14 +96,14 @@ export default function ImageField({
         <input
           id={inputId}
           name={name}
-          className="form-control"
+          className="form-control rounded-0"
           style={{ flex: "1 1 220px" }}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={placeholder}
         />
         <button
-          className="btn btn-outline-light btn-plain"
+          className="btn btn-outline-light btn-plain rounded-0"
           type="button"
           disabled={busy}
           onClick={() => fileRef.current?.click()}
@@ -112,7 +112,7 @@ export default function ImageField({
         </button>
         {url && (
           <button
-            className="btn btn-outline-light btn-plain"
+            className="btn btn-outline-light btn-plain rounded-0"
             type="button"
             disabled={busy}
             onClick={() => setUrl("")}

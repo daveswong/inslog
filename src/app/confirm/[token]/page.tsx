@@ -165,7 +165,7 @@ export default async function ConfirmPage({
             </p>
             <form action={applyChange} className="form-actions d-flex align-items-center">
               <input type="hidden" name="token" value={token} />
-              <button className="btn btn-outline-light btn-plain" type="submit">
+              <button className="btn btn-outline-light btn-plain rounded-0" type="submit">
                 
                 {t("确认执行")}
               </button>
