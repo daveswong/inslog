@@ -51,7 +51,7 @@ export default async function SetupPage() {
   } = await getSetupData();
 
   return (
-    <main className="site">
+    <main className="container mx-auto">
       <header className="site-head">
         <h1 className="site-title">{t("首次安装")}</h1>
         <p className="site-desc">
