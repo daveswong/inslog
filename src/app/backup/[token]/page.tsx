@@ -24,7 +24,7 @@ export default async function BackupPage({
   const usable = state === "ok" && doc?.purpose === "backup";
 
   return (
-    <main className="container mx-auto py-5 col-md-9 col-lg-6">
+    <main className="container mx-auto py-5 col-xl-9 col-xxl-6">
       <header className="site-head">
         <h1 className="site-title">{t("下载数据备份")}</h1>
       </header>

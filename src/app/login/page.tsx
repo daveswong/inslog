@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: Props) {
     recovery === "1" || noKeysBound || !settings.setupCompleted;
 
   return (
-    <main className="container mx-auto py-5 col-md-9 col-lg-6">
+    <main className="container mx-auto py-5 col-xl-9 col-xxl-6">
       <header className="site-head">
         <h1 className="site-title">
           <a href="/">{t("登录")}</a>

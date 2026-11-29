@@ -32,7 +32,7 @@ export default async function WritePage({ searchParams }: Props) {
   ]);
 
   return (
-    <main className="container mx-auto py-5 col-md-9 col-lg-6 write-page">
+    <main className="container mx-auto py-5 col-xl-9 col-xxl-6 write-page">
       <WriteClient
         slug={post?.slug ?? null}
         postId={post ? String(post._id) : null}

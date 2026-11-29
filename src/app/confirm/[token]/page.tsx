@@ -75,7 +75,7 @@ export default async function ConfirmPage({
   const isFailed = result === "failed";
 
   return (
-    <main className="container mx-auto py-5 col-md-9 col-lg-6">
+    <main className="container mx-auto py-5 col-xl-9 col-xxl-6">
       <header className="site-head">
         <h1 className="site-title">{isDone ? t("已完成") : t("确认变更")}</h1>
       </header>
