@@ -257,6 +257,65 @@ async function syncTags(
 }
 
 /**
+ * 标签重命名 / 合并：把 fromNames 里的每个旧名在所有文章中换成 toName，旧名去重。
+ * 同时记下旧名→新名的映射，访问 /?tag=旧名 时跳到新标签，别让老链接失效。
+ * 若旧名后来被重新用作新标签（tags 表里又有了），映射自动失效，链接按原样工作。
+ */
+export async function renameTags(
+  fromNames: string[],
+  toName: string
+): Promise<void> {
+  const db = await getDb();
+  const posts = db.collection<PostDoc>("posts");
+  const fromSet = new Set(
+    fromNames.map((n) => n.trim()).filter((n) => n && n !== toName)
+  );
+  if (fromSet.size === 0) return;
+
+  // 单用户博客文章量很小，逐条改比聚合管道更新更好兼容老版本 MongoDB。
+  // 含软删文章一起改，保持 tags 数组一致（软删文章不对外，但数据别留旧名）。
+  const cursor = posts.find({ tags: { $in: [...fromSet] } });
+  while (await cursor.hasNext()) {
+    const doc = await cursor.next();
+    if (!doc) break;
+    const nextTags = [
+      ...new Set(doc.tags.map((t) => (fromSet.has(t) ? toName : t))),
+    ];
+    if (nextTags.join("\n") !== doc.tags.join("\n")) {
+      await posts.updateOne(
+        { _id: doc._id },
+        { $set: { tags: nextTags, updatedAt: new Date() } }
+      );
+    }
+  }
+
+  // 用全量在用的标签重建 tags 表：新名补进去，没人用的旧名删掉
+  const used = (await posts.distinct("tags", NOT_DELETED)) as string[];
+  await syncTags(db, used);
+
+  // 旧名→新名映射，供旧链接跳转
+  for (const from of fromSet) {
+    await db.collection("tagAliases").updateOne(
+      { from },
+      { $set: { from, to: toName, updatedAt: new Date() } },
+      { upsert: true }
+    );
+  }
+}
+
+/** 查标签旧名对应的新名；旧名现在又成了真实标签时不跳转，避免链接被错误改写。 */
+export async function tagAliasFor(name: string): Promise<string | null> {
+  const db = await getDb();
+  const alias = await db.collection("tagAliases").findOne({ from: name });
+  if (!alias) return null;
+  const to = alias.to as string;
+  if (!to || to === name) return null;
+  // 旧名被重新启用了就让链接按原样工作，也避免 A→B→A 这种环
+  if (await db.collection("tags").findOne({ name })) return null;
+  return to;
+}
+
+/**
  * tag 目录。公开页面只列被 public 文章用过的标签，避免从目录推断出草稿内容。
  * 写作页传 includeHidden，才能把自己草稿/私有文章上的标签也选到。
  */

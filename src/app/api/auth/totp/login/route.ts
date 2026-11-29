@@ -1,10 +1,11 @@
 // 验证码登录：用手机验证器里的 6 位码换会话
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getAuth, recordTotpStep } from "@/lib/credentials";
 import { startSession } from "@/lib/auth";
 import { verifyCode } from "@/lib/totp";
 import { clientKey, rateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { getT } from "@/lib/i18n";
+import { sendLoginNotice } from "@/lib/login-notice";
 
 export async function POST(req: Request) {
   const t = await getT();
@@ -43,5 +44,11 @@ export async function POST(req: Request) {
   await recordTotpStep(result.step);
   await resetRateLimit(key);
   await startSession();
+  after(() =>
+    sendLoginNotice({
+      ip: clientKey(req),
+      ua: req.headers.get("user-agent") ?? "",
+    })
+  );
   return NextResponse.json({ ok: true });
 }

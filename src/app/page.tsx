@@ -1,7 +1,8 @@
 // 首页：站点信息 + 搜索 + 标签 + 文章时间线（全部来自数据库）
 import type { Metadata } from "next";
 import { after } from "next/server";
-import { listPosts, listTags } from "@/lib/posts";
+import { permanentRedirect } from "next/navigation";
+import { listPosts, listTags, tagAliasFor } from "@/lib/posts";
 import { getSettings } from "@/lib/settings";
 import { isLoggedIn } from "@/lib/auth";
 import SiteFooter from "@/components/SiteFooter";
@@ -71,6 +72,18 @@ export default async function Home({ searchParams }: Props) {
 
   // 数据库还没配好（全新部署的第一步）时，给安装入口而不是 500
   if (!(await isDbConfigured())) return <InstallHint />;
+
+  // 标签改过名/合并过：旧链接永久跳到新标签，别让收藏和搜索引擎的旧地址失效。
+  // 查询失败当没有别名处理，不能让首页 500。
+  if (tag) {
+    const target = await tagAliasFor(tag).catch(() => null);
+    if (target) {
+      const next = new URLSearchParams();
+      next.set("tag", target);
+      if (page > 1) next.set("page", String(page));
+      permanentRedirect(`/?${next.toString()}`);
+    }
+  }
 
   // 每月一次的备份提醒：响应发出后再异步检查，不拖慢首页渲染。
   // 检查内部自带「没配邮箱就跳过」和 30 天间隔判断，失败也不影响页面。

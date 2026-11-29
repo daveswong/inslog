@@ -109,19 +109,19 @@ export default function AuthConfigPanel({
     <div className="auth-config-panel">
       {dbItems.length > 0 && (
         <>
-          <h3 className="form-group">{t("数据库连接")}</h3>
+          <h3 className="form-label mb-3">{t("数据库连接")}</h3>
           {dbItems.map(renderField)}
         </>
       )}
 
       {domainItems.length > 0 && (
         <>
-          <h3 className="form-group">{t("域名")}</h3>
+          <h3 className="form-label mb-3">{t("域名")}</h3>
           {domainItems.map(renderField)}
         </>
       )}
 
-      <h3 className="form-group">{t("邮件与文件存储")}</h3>
+      <h3 className="form-label mb-3">{t("邮件与文件存储")}</h3>
       <ServiceConfigFields
         features={serviceFeatures}
         values={serviceValues}

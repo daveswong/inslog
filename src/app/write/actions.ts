@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 import type { Block } from "@blocknote/core";
 import { isLoggedIn } from "@/lib/auth";
-import { createPost, deletePost, getPostBySlug, updatePost, SlugConflictError } from "@/lib/posts";
+import {
+  createPost,
+  deletePost,
+  getPostBySlug,
+  renameTags,
+  updatePost,
+  SlugConflictError,
+} from "@/lib/posts";
 import { normalizeCustomSlug } from "@/lib/slug";
 import { getSettings } from "@/lib/settings";
 import { recordRevision } from "@/lib/revisions";
@@ -73,6 +80,30 @@ export async function savePost(input: {
       return { ok: false, error: t("这个地址已被占用，换一个吧") };
     }
     return { ok: false, error: t("保存失败：数据库连接异常") };
+  }
+}
+
+/** 重命名 / 合并标签：把选中的旧名都并到目标名。 */
+export async function renameTagsAction(input: {
+  from: string[];
+  to: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const t = await getT();
+  if (!(await isLoggedIn())) {
+    return { ok: false, error: t("登录已过期，请重新登录") };
+  }
+  const to = input.to.trim();
+  if (!to) return { ok: false, error: t("请先填写新标签名") };
+  const from = (input.from ?? []).map((n) => n.trim()).filter(Boolean);
+  if (from.length === 0) return { ok: false, error: t("请先选择要改的标签") };
+
+  try {
+    await renameTags(from, to);
+    revalidatePath("/");
+    revalidatePath("/write");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: t("标签操作失败：数据库连接异常") };
   }
 }
 

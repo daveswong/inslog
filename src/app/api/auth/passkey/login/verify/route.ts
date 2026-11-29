@@ -1,7 +1,9 @@
 // Passkey 登录第二步：校验签名
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
+import { clientKey } from "@/lib/rate-limit";
+import { sendLoginNotice } from "@/lib/login-notice";
 import type { AuthenticationResponseJSON, AuthenticatorTransportFuture } from "@simplewebauthn/server";
 import { findPasskey, fromBase64Url, rpConfig, touchPasskey } from "@/lib/passkey";
 import { startSession } from "@/lib/auth";
@@ -51,6 +53,12 @@ export async function POST(req: Request) {
     await touchPasskey(passkey.credentialId, verification.authenticationInfo.newCounter);
     jar.delete(CHALLENGE_COOKIE);
     await startSession();
+    after(() =>
+      sendLoginNotice({
+        ip: clientKey(req),
+        ua: req.headers.get("user-agent") ?? "",
+      })
+    );
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: t("验证失败，请重试") }, { status: 400 });

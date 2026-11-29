@@ -1,0 +1,39 @@
+/*
+ * Bootstrap 配色覆盖：把官方高饱和主题色换成低饱和的淡色。
+ *
+ * 只改颜色，不碰圆角——圆角按全站约定逐组件用 rounded-0，
+ * 在 :root 里全局改圆角会破坏纯圆形元素（悬浮按钮、圆点徽标、radio 本身）。
+ *
+ * 注意：Bootstrap 5.3 的 radio / checkbox 选中态是硬编码 #0d6efd，
+ * 不吃 --bs-primary 变量，所以下面必须单独覆盖那几条规则才生效。
+ */
+:root {
+  --bs-primary: #7d8fa3;
+  --bs-primary-rgb: 125, 140, 163;
+  --bs-secondary: #8c939c;
+  --bs-secondary-rgb: 140, 147, 156;
+  --bs-success: #7d9b83;
+  --bs-success-rgb: 125, 155, 131;
+  --bs-info: #7fa6b0;
+  --bs-info-rgb: 127, 166, 176;
+  --bs-warning: #c4ae7c;
+  --bs-warning-rgb: 196, 174, 124;
+  --bs-danger: #b08185;
+  --bs-danger-rgb: 176, 129, 133;
+  --bs-light: #f4f5f6;
+  --bs-light-rgb: 244, 245, 246;
+  --bs-dark: #3a3f44;
+  --bs-dark-rgb: 58, 63, 68;
+}
+
+/* radio / checkbox 选中、聚焦、半选：覆盖 Bootstrap 写死的蓝色 */
+.form-check-input:focus {
+  border-color: #a8b8c9;
+  box-shadow: 0 0 0 0.25rem rgba(125, 140, 163, 0.25);
+}
+
+.form-check-input:checked,
+.form-check-input[type="checkbox"]:indeterminate {
+  background-color: #7d8fa3;
+  border-color: #7d8fa3;
+}

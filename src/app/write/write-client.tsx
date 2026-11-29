@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { Block } from "@blocknote/core";
 import type { Visibility } from "@/lib/types";
-import { deletePostAction, savePost } from "./actions";
+import { deletePostAction, renameTagsAction, savePost } from "./actions";
 import {
   getRevisionAction,
   listRevisionsAction,
@@ -128,6 +128,19 @@ export default function WriteClient({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [hint, setHint] = useState("");
+  // 最近一次保存状态：local=暂存到本机浏览器，server=已写进数据库
+  const [saveStatus, setSaveStatus] = useState<{
+    kind: "local" | "server";
+    at: number;
+  } | null>(null);
+  // 从非公开改成 public 时的二次确认
+  const [confirmPublicOpen, setConfirmPublicOpen] = useState(false);
+
+  // 标签管理：勾选多个旧名并到新名，单个勾选即重命名
+  const [tagManagerOpen, setTagManagerOpen] = useState(false);
+  const [tagSelected, setTagSelected] = useState<string[]>([]);
+  const [tagTarget, setTagTarget] = useState("");
+  const [tagBusy, setTagBusy] = useState(false);
 
   // 版本历史：列表在打开时按需拉取，点某条才取全文（含差异）
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -183,6 +196,7 @@ export default function WriteClient({
       };
       try {
         localStorage.setItem(draftKey, JSON.stringify(draft));
+        setSaveStatus({ kind: "local", at: draft.savedAt });
       } catch {
         // 存不进去就静默跳过，不打扰写作
       }
@@ -209,11 +223,13 @@ export default function WriteClient({
     // BlockEditor 只在挂载时读 initialContent，换 key 强制重建才能灌入草稿正文
     setEditorInitialBlocks(restoredDraft.blocks ?? []);
     setEditorKey((k) => k + 1);
+    setSaveStatus({ kind: "local", at: restoredDraft.savedAt });
     setRestoredDraft(null);
   };
 
   const discardDraft = () => {
     clearDraft();
+    setSaveStatus(null);
     setRestoredDraft(null);
   };
 
@@ -229,11 +245,46 @@ export default function WriteClient({
     setNewTag("");
   };
 
+  const openTagManager = () => {
+    setTagSelected([]);
+    setTagTarget("");
+    setTagManagerOpen(true);
+  };
+
+  const toggleTagSelected = (tag: string) => {
+    setTagSelected((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const handleRenameTags = async () => {
+    if (tagBusy) return;
+    setTagBusy(true);
+    const result = await renameTagsAction({ from: tagSelected, to: tagTarget });
+    setTagBusy(false);
+    if (!result.ok) {
+      setHint(result.error);
+      return;
+    }
+    // 合并后本地标签列表和文章上的选中状态一起更新，不用刷新整页
+    const from = new Set(tagSelected);
+    const target = tagTarget.trim();
+    setTagOptions((prev) =>
+      [...new Set(prev.map((t) => (from.has(t) ? target : t)))].sort((a, b) =>
+        a.localeCompare(b)
+      )
+    );
+    setTags((prev) => [...new Set(prev.map((t) => (from.has(t) ? target : t)))]);
+    setTagManagerOpen(false);
+    setHint(t("标签已更新"));
+    router.refresh();
+  };
+
   // 按钮文案跟着可见性走，一眼能看出这次保存会得到什么状态
   const saveLabel =
     visibility === "draft" ? t("保存草稿") : visibility === "private" ? t("保存为私有") : t("发布");
 
-  const handleSave = async () => {
+  const doSave = async () => {
     if (saving) return;
     setSaving(true);
     setHint(t("保存中…"));
@@ -253,10 +304,35 @@ export default function WriteClient({
     }
     // 保存成功就清掉本机草稿，免得下次进来又提示恢复旧内容
     clearDraft();
+    setSaveStatus({ kind: "server", at: Date.now() });
     // 保存成功就离开编辑页，直接看文章的实际效果
     // 这里故意不解除 saving，避免跳转前重复提交
     router.push(`/posts/${result.slug}`);
   };
+
+  const handleSave = () => {
+    if (saving) return;
+    // 从草稿/私有改成公开时先问一句，防止误点把内容放出去
+    if (visibility === "public" && initialVisibility !== "public") {
+      setConfirmPublicOpen(true);
+      return;
+    }
+    void doSave();
+  };
+
+  // Ctrl/Cmd+S 保存：用 ref 拿到最新的 handleSave，避免把整串 state 塞进依赖
+  const saveRef = useRef(handleSave);
+  saveRef.current = handleSave;
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const handleDelete = async () => {
     if (!slug || deleting) return;
@@ -331,6 +407,16 @@ export default function WriteClient({
   const reasonLabel = (reason: RevisionDetail["reason"]) =>
     reason === "beforeRestore" ? t("恢复前留底") : t("保存前");
 
+  const saveStatusText = saveStatus
+    ? saveStatus.kind === "server"
+      ? t("已保存到服务器 {time}", {
+          time: new Date(saveStatus.at).toLocaleTimeString(),
+        })
+      : t("已暂存到本机 {time}", {
+          time: new Date(saveStatus.at).toLocaleTimeString(),
+        })
+    : "";
+
   const diff = detail
     ? diffLines(detail.currentLines, detail.lines)
     : [];
@@ -340,6 +426,9 @@ export default function WriteClient({
       <div className="write-bar d-flex align-items-baseline">
         <a href={slug ? `/posts/${slug}` : "/"}>{t("← 返回")}</a>
         <span className="notice">{slug ? t("编辑文章") : t("新建文章")}</span>
+        {saveStatusText && (
+          <span className="small text-secondary ms-auto">{saveStatusText}</span>
+        )}
       </div>
 
       {restoredDraft && (
@@ -398,6 +487,13 @@ export default function WriteClient({
           />
           <button className="write-tag-add-btn" type="button" onClick={addTag}>
             {t("添加")}
+          </button>
+          <button
+            className="btn btn-link btn-sm link-secondary p-0"
+            type="button"
+            onClick={openTagManager}
+          >
+            {t("管理标签")}
           </button>
         </div>
       </div>
@@ -614,6 +710,146 @@ export default function WriteClient({
                     onClick={handleRestore}
                   >
                     {restoring ? t("恢复中…") : t("恢复到此刻")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {confirmPublicOpen && (
+        <>
+          <div
+            className="modal-backdrop fade show"
+            onClick={() => setConfirmPublicOpen(false)}
+          />
+          <div
+            className="modal fade show d-block"
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("确认公开")}
+          >
+            <div className="modal-dialog">
+              <div className="modal-content rounded-0">
+                <div className="modal-header">
+                  <h5 className="modal-title">{t("确认公开")}</h5>
+                  <button
+                    type="button"
+                    className="btn-close rounded-0"
+                    aria-label={t("关闭")}
+                    onClick={() => setConfirmPublicOpen(false)}
+                  />
+                </div>
+                <div className="modal-body">
+                  {t("设为公开后，任何人都能看到这篇文章。确定公开吗？")}
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-light btn-plain rounded-0"
+                    onClick={() => setConfirmPublicOpen(false)}
+                  >
+                    {t("取消")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-light btn-plain rounded-0"
+                    onClick={() => {
+                      setConfirmPublicOpen(false);
+                      void doSave();
+                    }}
+                  >
+                    {t("确认公开")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {tagManagerOpen && (
+        <>
+          <div
+            className="modal-backdrop fade show"
+            onClick={() => setTagManagerOpen(false)}
+          />
+          <div
+            className="modal fade show d-block"
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("管理标签")}
+          >
+            <div className="modal-dialog modal-dialog-scrollable">
+              <div className="modal-content rounded-0">
+                <div className="modal-header">
+                  <h5 className="modal-title">{t("管理标签")}</h5>
+                  <button
+                    type="button"
+                    className="btn-close rounded-0"
+                    aria-label={t("关闭")}
+                    onClick={() => setTagManagerOpen(false)}
+                  />
+                </div>
+                <div className="modal-body">
+                  <p className="form-text mb-3">
+                    {t("勾选要改的标签，填一个新名字即可重命名；勾选多个会合并成一个。")}
+                  </p>
+                  {tagOptions.length === 0 ? (
+                    <div className="notice">{t("还没有标签")}</div>
+                  ) : (
+                    <div className="d-flex flex-column gap-1">
+                      {tagOptions.map((tag) => (
+                        <div className="form-check" key={tag}>
+                          <input
+                            className="form-check-input"
+                            type="checkbox"
+                            id={`tag-manage-${tag}`}
+                            checked={tagSelected.includes(tag)}
+                            onChange={() => toggleTagSelected(tag)}
+                          />
+                          <label
+                            className="form-check-label"
+                            htmlFor={`tag-manage-${tag}`}
+                          >
+                            {tag}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-3">
+                    <label className="form-label" htmlFor="tag-target">
+                      {t("新标签名")}
+                    </label>
+                    <input
+                      className="form-control rounded-0"
+                      id="tag-target"
+                      type="text"
+                      value={tagTarget}
+                      onChange={(e) => setTagTarget(e.target.value)}
+                      placeholder={t("填新名字")}
+                    />
+                  </div>
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-light btn-plain rounded-0"
+                    onClick={() => setTagManagerOpen(false)}
+                  >
+                    {t("取消")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-light btn-plain rounded-0"
+                    disabled={tagBusy || tagSelected.length === 0 || !tagTarget.trim()}
+                    onClick={handleRenameTags}
+                  >
+                    {tagBusy ? t("处理中…") : t("保存修改")}
                   </button>
                 </div>
               </div>

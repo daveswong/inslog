@@ -1,10 +1,11 @@
 // 紧急入口：两把钥匙都丢了的时候，用环境变量里的一把临时密钥把门打开
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { startSession } from "@/lib/auth";
 import { clientKey, rateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { getEnvValue } from "@/lib/env-config";
 import { getT } from "@/lib/i18n";
+import { sendLoginNotice } from "@/lib/login-notice";
 
 function same(a: string, b: string): boolean {
   const left = Buffer.from(a);
@@ -41,5 +42,11 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: t("数据库暂时不可用，稍后再试") }, { status: 503 });
   }
+  after(() =>
+    sendLoginNotice({
+      ip: clientKey(req),
+      ua: req.headers.get("user-agent") ?? "",
+    })
+  );
   return NextResponse.json({ ok: true });
 }
