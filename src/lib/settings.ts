@@ -12,6 +12,23 @@ const AUTOSAVE_MAX_MINUTES = 1440;
 /** 每篇最多保留的版本数上限：防止误填超大数字拖慢列表查询 */
 const VERSION_MAX_RETENTION = 200;
 
+/** 正文字号范围（px）：全站 rem 都相对 html，填太大会把排版撑坏 */
+const FONT_SIZE_MIN = 12;
+const FONT_SIZE_MAX = 20;
+
+/**
+ * 正文字号的统一校验：空值/非数字回退默认 16，超出 12–20 夹到边界。
+ * 保存表单和读配置文件都走这里，两条路径规则一致。
+ */
+export function normalizeFontSize(raw: unknown): number {
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return DEFAULT_SETTINGS.fontSize;
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return DEFAULT_SETTINGS.fontSize;
+  return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, Math.round(n)));
+}
+
 /**
  * 自动暂存间隔的统一校验：非数字、负数回退默认值，0 表示关闭，上限截断。
  * 保存表单和读取配置文件都走这里，避免两条路径规则不一致。
@@ -148,6 +165,7 @@ function sanitizeSettings(raw: SettingsFileShape): SettingsDoc {
   const postsPerPage = Number(rest.postsPerPage);
   const notifyEmail = String(rest.notifyEmail ?? "");
   const uiLanguage = String(rest.uiLanguage ?? "");
+  const fontSize = normalizeFontSize(rest.fontSize);
   const autosaveMinutes = normalizeAutosaveMinutes(rest.autosaveMinutes);
   const versionRetention = normalizeVersionRetention(rest.versionRetention);
 
@@ -174,6 +192,7 @@ function sanitizeSettings(raw: SettingsFileShape): SettingsDoc {
     notifyEmail,
     setupCompleted: rest.setupCompleted === true,
     uiLanguage,
+    fontSize,
     autosaveMinutes,
     versionRetention,
     _id: "site",
@@ -211,6 +230,7 @@ export async function getSettings(): Promise<SettingsDoc> {
         ...doc,
         social: normalizeSocial(doc.social),
         footerLinks: normalizeFooterLinks(doc.footerLinks),
+        fontSize: normalizeFontSize(doc.fontSize),
         autosaveMinutes: normalizeAutosaveMinutes(doc.autosaveMinutes),
         versionRetention: normalizeVersionRetention(doc.versionRetention),
         updatedAt: doc.updatedAt ?? new Date(0),

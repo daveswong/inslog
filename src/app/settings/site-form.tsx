@@ -26,6 +26,7 @@ type Values = {
   seoDescription: string;
   seoKeywords: string;
   postsPerPage: number;
+  fontSize: number;
   autosaveMinutes: number;
   versionRetention: number;
   footerText: string;
@@ -66,6 +67,7 @@ function toValues(settings: SettingsDoc, prev?: Values): Values {
     seoDescription: settings.seoDescription,
     seoKeywords: settings.seoKeywords,
     postsPerPage: settings.postsPerPage,
+    fontSize: settings.fontSize,
     autosaveMinutes: settings.autosaveMinutes,
     versionRetention: settings.versionRetention,
     footerText: settings.footerText,
@@ -240,6 +242,21 @@ export default function SettingsForm({
         {/* 主题和界面语言是独立控件（不进这个表单），放在外观组最前面 */}
         {appearanceExtras && <div className="settings-extras">{appearanceExtras}</div>}
         <div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="fontSize">{t("正文字号（像素）")}</label>
+            <input
+              className="form-control rounded-0"
+              id="fontSize"
+              name="_fontSize"
+              type="number"
+              min={12}
+              max={20}
+              step={1}
+              value={values.fontSize}
+              onChange={(e) => set("fontSize", Number(e.target.value))}
+            />
+            <div className="form-text">{t("全站文字以此字号为基准，填 12 到 20 之间的整数。")}</div>
+          </div>
           <ImageField
             name="_favicon"
             label={t("网站图标")}

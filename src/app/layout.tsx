@@ -84,10 +84,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [loggedIn, i18n] = await Promise.all([isLoggedIn(), getI18n()]);
+  const [loggedIn, i18n, settings] = await Promise.all([
+    isLoggedIn(),
+    getI18n(),
+    getSettings(),
+  ]);
 
   return (
-    <html lang={i18n.locale}>
+    // 字号走 inline style：SSR 第一帧就带上用户设的值，不用等 CSS/JS 闪一下。
+    // css 里的 16px 只是兜底；rem 全相对 html，所以这一处就带动全站等比缩放。
+    <html lang={i18n.locale} style={{ fontSize: `${settings.fontSize}px` }}>
       <head>
         {/* 手动外观要在首次绘制前生效，避免深浅色闪一下 */}
         <script

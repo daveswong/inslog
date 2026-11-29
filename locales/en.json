@@ -552,5 +552,7 @@
   "如果这是你本人操作，无需做任何事。": "If this was you, no action is needed.",
   "如果不是你，请立刻登录后修改登录凭据，并检查是否有多余的 Passkey。": "If it wasn't you, sign in now to change your credentials and check for unfamiliar Passkeys.",
   "时间": "Time",
-  "{site}：登录提醒": "{site}: sign-in notice"
+  "{site}：登录提醒": "{site}: sign-in notice",
+  "正文字号（像素）": "Body font size (px)",
+  "全站文字以此字号为基准，填 12 到 20 之间的整数。": "All text scales from this size. Enter a whole number between 12 and 20."
 }

@@ -61,8 +61,11 @@
   box-sizing: border-box;
 }
 
+/* 字号由 layout 按站点设置注入到 <html> 的 inline style（SSR 直接生效）。
+   这里写 16px 只作兜底：万一 inline style 缺席，全站也不至于缩成一团。
+   body 不写死字号，回退 Bootstrap 的 1rem，跟着 html 等比缩放。 */
 html {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 body {
@@ -71,7 +74,6 @@ body {
   background: var(--bg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
 

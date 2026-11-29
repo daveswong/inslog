@@ -4,6 +4,7 @@
 import { isLoggedIn } from "@/lib/auth";
 import {
   normalizeAutosaveMinutes,
+  normalizeFontSize,
   normalizeVersionRetention,
   safeLinkUrl,
   saveSettings,
@@ -60,6 +61,9 @@ export async function saveSiteSettings(
       changes.postsPerPage = Number.isFinite(num)
         ? Math.min(50, Math.max(1, Math.round(num)))
         : 20;
+    }
+    if (has("fontSize")) {
+      changes.fontSize = normalizeFontSize(value("fontSize"));
     }
     if (has("autosaveMinutes")) {
       changes.autosaveMinutes = normalizeAutosaveMinutes(value("autosaveMinutes"));
