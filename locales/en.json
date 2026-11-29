@@ -523,5 +523,7 @@
   "点按钮后，系统会往通知邮箱发一封邮件；从邮件里的链接打开，才能下载站点数据。": "Click the button and an email will be sent to your notification address. Open the link in that email to download site data.",
   "正在发送…": "Sending…",
   "发送备份链接": "Send backup link",
-  "备份链接已发到通知邮箱：30 分钟内有效，只能用一次。请到邮箱打开链接下载。": "Backup link sent to your notification email: valid for 30 minutes, single use. Open the link in your inbox to download."
+  "备份链接已发到通知邮箱：30 分钟内有效，只能用一次。请到邮箱打开链接下载。": "Backup link sent to your notification email: valid for 30 minutes, single use. Open the link in your inbox to download.",
+  "阅读与写作": "Reading & writing",
+  "链接": "Links"
 }

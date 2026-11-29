@@ -259,6 +259,23 @@ export default function SettingsForm({
             placeholder={t("图片地址，留空用默认渐变图标")}
           />
           <div className="mb-3">
+            <label className="form-label" htmlFor="footerText">{t("页脚文字")}</label>
+            <input
+              className="form-control rounded-0"
+              id="footerText"
+              name="_footerText"
+              value={values.footerText}
+              onChange={(e) => set("footerText", e.target.value)}
+              placeholder={t("留空则显示 © 2026。填了就整段替换它。")}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <h2 className="section-title">{t("阅读与写作")}</h2>
+        <div>
+          <div className="mb-3">
             <label className="form-label" htmlFor="postsPerPage">{t("每页文章数")}</label>
             <input
               className="form-control rounded-0"
@@ -309,8 +326,9 @@ export default function SettingsForm({
       </section>
 
       <section className="section">
-        <h2 className="section-title">{t("社交链接")}</h2>
+        <h2 className="section-title">{t("链接")}</h2>
         <div>
+          <div className="form-label">{t("社交链接")}</div>
           {values.social.map((link, index) => (
             // key 用稳定的 id，不用下标：
             // 下标作 key 时，删掉中间一条，React 会复用错误的 DOM 节点，
@@ -342,26 +360,10 @@ export default function SettingsForm({
           <button className="btn btn-outline-light btn-plain rounded-0" type="button" onClick={() => addLink("social")}>
             {t("添加")}
           </button>
-          <div className="mb-3 mt-4">
-            <label className="form-label" htmlFor="footerText">{t("页脚文字")}</label>
-            <input
-              className="form-control rounded-0"
-              id="footerText"
-              name="_footerText"
-              value={values.footerText}
-              onChange={(e) => set("footerText", e.target.value)}
-              placeholder={t("留空则显示 © 2026。填了就整段替换它。")}
-            />
+          <div className="form-label mt-4">{t("页脚链接")}</div>
+          <div className="form-text mb-3">
+            {t("页脚链接单独显示在页脚下方，可放 ICP 备案号等。标题和网址都只当文字显示，填代码不会执行。")}
           </div>
-        </div>
-      </section>
-
-      <section className="section">
-        <h2 className="section-title">{t("页脚链接")}</h2>
-        <div className="form-text mb-3">
-          {t("页脚链接单独显示在页脚下方，可放 ICP 备案号等。标题和网址都只当文字显示，填代码不会执行。")}
-        </div>
-        <div>
           {values.footerLinks.map((link, index) => (
             <div className="social-row d-flex flex-wrap" key={link.id}>
               <input
