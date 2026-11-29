@@ -45,9 +45,14 @@ export default async function SiteFooter() {
         )}
       </div>
       {footerLinks.length > 0 && (
-        <nav className="site-links d-flex flex-wrap mt-2">
+        <nav className="d-flex flex-wrap gap-2 mt-2 small">
           {footerLinks.map((link) => (
-            <a href={link.url} key={`${link.title}-${link.url}`} rel="noopener noreferrer">
+            <a
+              href={link.url}
+              className="link-secondary"
+              key={`${link.title}-${link.url}`}
+              rel="noopener noreferrer"
+            >
               {link.title}
             </a>
           ))}
