@@ -2,7 +2,12 @@
 
 // 站点设置的保存：只处理站点展示信息，不碰任何数据库连接配置
 import { isLoggedIn } from "@/lib/auth";
-import { normalizeAutosaveMinutes, normalizeVersionRetention, saveSettings } from "@/lib/settings";
+import {
+  normalizeAutosaveMinutes,
+  normalizeVersionRetention,
+  safeLinkUrl,
+  saveSettings,
+} from "@/lib/settings";
 import type { SocialLink } from "@/lib/types";
 import { getT } from "@/lib/i18n";
 
@@ -62,15 +67,19 @@ export async function saveSiteSettings(
     if (has("versionRetention")) {
       changes.versionRetention = normalizeVersionRetention(value("versionRetention"));
     }
-    if (has("social")) {
+    // 社交链接和页脚链接共用同一套清洗：标题当纯文本、网址过白名单。
+    // 用户即使填进来 <script> 或 javascript: 开头的地址，也存不进去，
+    // 页面上自然只会显示成文本、不会变成可执行的 href。
+    for (const key of ["social", "footerLinks"] as const) {
+      if (!has(key)) continue;
       let links: unknown;
       try {
-        links = JSON.parse(value("social"));
+        links = JSON.parse(value(key));
       } catch {
-        return { status: "error", message: t("社交链接格式不对") };
+        return { status: "error", message: t("链接格式不对") };
       }
       if (!Array.isArray(links)) {
-        return { status: "error", message: t("社交链接格式不对") };
+        return { status: "error", message: t("链接格式不对") };
       }
       const clean: SocialLink[] = links
         .filter((item): item is Record<string, unknown> =>
@@ -78,10 +87,10 @@ export async function saveSiteSettings(
         )
         .map((item) => ({
           title: String(item.title ?? "").trim(),
-          url: String(item.url ?? "").trim(),
+          url: safeLinkUrl(item.url),
         }))
         .filter((item) => item.title && item.url);
-      changes.social = clean;
+      changes[key] = clean;
     }
 
     if (Object.keys(changes).length === 0) return { status: "idle", message: "" };

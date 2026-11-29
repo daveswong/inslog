@@ -311,10 +311,21 @@ export default function WriteClient({
       setHint(result.error);
       return;
     }
-    // 恢复后重新加载页面，让编辑器读到写回的内容；清掉本地草稿免得冲掉它
+    // router.refresh() 只更新 props，不会重设已挂载组件的 useState，界面会停在旧内容。
+    // 用 action 回传的恢复后数据主动重设所有 state，并换 key 让编辑器读到写回的正文。
+    const restored = result.data;
+    setTitle(restored.title);
+    setTags(restored.tags);
+    setVisibility(restored.visibility);
+    setPinned(restored.pinned);
+    setSlugInput(restored.slug);
+    blocksRef.current = restored.blocks;
+    setEditorInitialBlocks(restored.blocks);
+    setEditorKey((k) => k + 1);
     clearDraft();
+    setDetail(null);
     setHistoryOpen(false);
-    router.refresh();
+    setHint(t("已恢复到该版本"));
   };
 
   const reasonLabel = (reason: RevisionDetail["reason"]) =>
@@ -494,14 +505,14 @@ export default function WriteClient({
             aria-label={t("版本历史")}
           >
             <div className="modal-dialog modal-dialog-scrollable modal-lg">
-              <div className="modal-content">
+              <div className="modal-content rounded-0">
                 <div className="modal-header">
                   <h5 className="modal-title">
                     {detail ? t("版本详情") : t("版本历史")}
                   </h5>
                   <button
                     type="button"
-                    className="btn-close"
+                    className="btn-close rounded-0"
                     aria-label={t("关闭")}
                     onClick={() => setHistoryOpen(false)}
                   />
@@ -519,7 +530,7 @@ export default function WriteClient({
                         <button
                           key={rev.id}
                           type="button"
-                          className={`list-group-item list-group-item-action ${
+                          className={`list-group-item list-group-item-action rounded-0 ${
                             detail?.id === rev.id ? "active" : ""
                           }`}
                           onClick={() => openDetail(rev.id)}

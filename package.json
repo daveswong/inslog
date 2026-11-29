@@ -41,6 +41,7 @@
     "@vercel/blob": "^2.9.0",
     "bootstrap": "5.3.9",
     "jose": "^6.2.18",
+    "jszip": "^3.10.2",
     "mongodb": "^7.9.1",
     "next": "16.4.6",
     "nodemailer": "^10.6.1",

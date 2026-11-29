@@ -21,7 +21,9 @@ export type ChangePurpose =
   | "passkey-add"
   | "passkey-remove"
   // 安装时确认通知邮箱：点链接才把邮箱写进设置，然后继续安装
-  | "setup-email";
+  | "setup-email"
+  // 数据备份：邮件确认后下载一次站点数据。不改动任何凭据，所以有效期放宽到 30 分钟
+  | "backup";
 
 export interface PendingDoc {
   _id?: unknown;
@@ -36,6 +38,8 @@ export interface PendingDoc {
 }
 
 const TTL_MS = 10 * 60 * 1000;
+/** 备份链接给 30 分钟：下载体积可能较大，用户不一定立刻就来点 */
+const BACKUP_TTL_MS = 30 * 60 * 1000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 3;
 
@@ -52,10 +56,13 @@ export async function createPendingChange(input: {
   payload: Record<string, unknown>;
   ip: string;
   ua: string;
+  /** 自定义有效期；只给备份这种不改凭据的用途放宽，默认仍是 10 分钟 */
+  ttlMs?: number;
 }): Promise<{ token: string } | { error: string }> {
   const t = await getT();
   const col = await collection();
   const now = Date.now();
+  const ttl = input.ttlMs && input.ttlMs > 0 ? input.ttlMs : TTL_MS;
 
   // 限速按「用途 + 来源」分别算：
   // 不分用途的话，某个用途连发 3 封就会把换绑、解绑、重置全堵上 10 分钟；
@@ -74,7 +81,7 @@ export async function createPendingChange(input: {
     tokenHash: hashToken(token),
     purpose: input.purpose,
     payload: input.payload,
-    expiresAt: new Date(now + TTL_MS),
+    expiresAt: new Date(now + ttl),
     usedAt: null,
     createdAt: new Date(now),
     ip: input.ip,

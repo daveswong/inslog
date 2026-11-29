@@ -8,6 +8,7 @@ import {
   getRevisionDetail,
   listRevisionSummaries,
   restoreRevision,
+  type RestoredPost,
   type RevisionDetail,
   type RevisionSummary,
 } from "@/lib/revisions";
@@ -44,7 +45,7 @@ export async function getRevisionAction(
 export async function restoreRevisionAction(
   slug: string,
   revisionId: string
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; data: RestoredPost } | { ok: false; error: string }> {
   const t = await getT();
   if (!(await isLoggedIn())) return { ok: false, error: t("登录已过期，请重新登录") };
   const post = await getPostBySlug(slug, true);
@@ -60,5 +61,5 @@ export async function restoreRevisionAction(
 
   revalidatePath("/");
   revalidatePath(`/posts/${restored.slug}`);
-  return { ok: true };
+  return { ok: true, data: restored };
 }

@@ -45,6 +45,12 @@ async function sendConfirmMail(input: {
    * 安装向导第一次填邮箱时，设置里还空着，得显式指定。
    */
   to?: string;
+  /** 链接有效期文案；只有备份这种放宽到 30 分钟的用途才覆盖 */
+  validityText?: string;
+  /** 自定义令牌有效期（毫秒） */
+  ttlMs?: number;
+  /** 确认链接的路径前缀，默认 /confirm；备份走独立的 /backup */
+  linkPath?: string;
 }): Promise<{ ok: true } | { error: string }> {
   const t = await getT();
   const settings = await getSettings();
@@ -56,18 +62,21 @@ async function sendConfirmMail(input: {
     payload: input.payload,
     ip: input.ip,
     ua: input.ua,
+    ttlMs: input.ttlMs,
   });
   if ("error" in created) return created;
 
   const origin = input.linkOrigin.replace(/\/+$/, "");
-  const url = `${origin}/confirm/${created.token}`;
+  const linkPath = input.linkPath ?? "/confirm";
+  const url = `${origin}${linkPath}/${created.token}`;
+  const validity = input.validityText ?? t("10 分钟内有效，只能用一次");
   const when = formatDateTime(new Date());
   const device = input.ua.slice(0, 120) || t("未知");
 
   const text = [
     `有人在 inslog 请求${input.actionText}。`,
     "",
-    t("确认地址（10 分钟内有效，只能用一次）："),
+    t("确认地址（{validity}）：", { validity }),
     url,
     "",
     `申请时间：${when}`,
@@ -81,7 +90,7 @@ async function sendConfirmMail(input: {
   const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.7;color:#111">
   <p>有人在 inslog 请求${escapeHtml(input.actionText)}。</p>
   <p><a href="${escapeHtml(url)}" style="color:#1a4fa0">确认${escapeHtml(input.actionText)}</a></p>
-  <p style="color:#888;font-size:13px">链接 10 分钟内有效，只能用一次。</p>
+  <p style="color:#888;font-size:13px">${escapeHtml(validity)}。</p>
   <p style="color:#888;font-size:13px">${escapeHtml(input.consequence)}</p>
   <p style="color:#888;font-size:13px;border-top:1px solid #e6e6e6;padding-top:12px;margin-top:20px">
     申请时间：${escapeHtml(when)}<br>
@@ -157,6 +166,31 @@ export async function requestSetupEmail(input: {
     ip: input.ip,
     ua: input.ua,
     to: email,
+  });
+}
+
+/**
+ * 数据备份：发一封带一次性下载链接的邮件。
+ * 不改任何凭据，所以链接给 30 分钟；从邮箱点开后还得在页面上再点一下「下载」，
+ * 令牌此时才被消费，避免邮件客户端预取就把下载机会用掉。
+ */
+export async function requestBackup(input: {
+  linkOrigin: string;
+  ip: string;
+  ua: string;
+}): Promise<{ ok: true } | { error: string }> {
+  const t = await getT();
+  return sendConfirmMail({
+    purpose: "backup",
+    payload: {},
+    actionText: t("下载站点数据备份"),
+    consequence: t("打开邮件里的链接，在页面上点「下载备份」即可。备份只包含文章、标签和站点设置，不含任何登录凭据。"),
+    linkOrigin: input.linkOrigin,
+    linkPath: "/backup",
+    validityText: t("30 分钟内有效，只能用一次"),
+    ttlMs: 30 * 60 * 1000,
+    ip: input.ip,
+    ua: input.ua,
   });
 }
 

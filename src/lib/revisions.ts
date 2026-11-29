@@ -218,16 +218,26 @@ export async function getRevisionDetail(
   }
 }
 
+/** 恢复成功后回传给前端的完整文章数据，供客户端重设 state（router.refresh 不会重置 useState） */
+export type RestoredPost = {
+  slug: string;
+  title: string;
+  blocks: RevisionDoc["blocks"];
+  tags: string[];
+  visibility: Visibility;
+  pinned: boolean;
+};
+
 /**
  * 把某条快照的正文写回当前文章。slug 沿用当前的，不改地址。
  * 恢复前会再留一份 beforeRestore 快照，保证「恢复」本身也可回退。
- * 返回恢复后文章的 slug，供 revalidate；失败返回 null。
+ * 返回恢复后的完整文章数据（前端据此刷新界面）；失败返回 null。
  */
 export async function restoreRevision(
   postId: string,
   revisionId: string,
   retention: number
-): Promise<{ slug: string } | null> {
+): Promise<RestoredPost | null> {
   const db = await getDb();
   const revisions = db.collection<RevisionDoc>("revisions");
   const posts = db.collection("posts");
@@ -260,21 +270,26 @@ export async function restoreRevision(
     retention
   );
 
-  const plain = blocksToPlainText(revision.blocks ?? []);
+  const blocks = (revision.blocks ?? []) as RevisionDoc["blocks"];
+  const tags = (revision.tags ?? []) as string[];
+  const title = String(revision.title);
+  const visibility = revision.visibility;
+  const pinned = Boolean(revision.pinned);
+  const plain = blocksToPlainText(blocks);
   await posts.updateOne(
     { _id: oid },
     {
       $set: {
-        title: revision.title,
-        blocks: revision.blocks ?? [],
+        title,
+        blocks,
         plainText: plain,
-        tags: revision.tags ?? [],
-        visibility: revision.visibility,
-        pinned: Boolean(revision.pinned),
+        tags,
+        visibility,
+        pinned,
         updatedAt: new Date(),
       },
     }
   );
 
-  return { slug: String(current.slug) };
+  return { slug: String(current.slug), title, blocks, tags, visibility, pinned };
 }

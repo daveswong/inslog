@@ -34,17 +34,21 @@ export default function ThemeToggle() {
   };
 
   return (
-    <div className="tag-list d-flex flex-wrap">
+    <div className="d-flex flex-wrap">
       {OPTIONS.map((option) => (
-        <button
-          key={option.value}
-          className={`visibility-option ${value === option.value ? "selected" : ""}`}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => choose(option.value)}
-        >
-          {option.label}
-        </button>
+        <div className="form-check form-check-inline" key={option.value}>
+          <input
+            className="form-check-input"
+            type="radio"
+            name="inslog-theme"
+            id={`theme-${option.value}`}
+            checked={value === option.value}
+            onChange={() => choose(option.value)}
+          />
+          <label className="form-check-label" htmlFor={`theme-${option.value}`}>
+            {option.label}
+          </label>
+        </div>
       ))}
     </div>
   );

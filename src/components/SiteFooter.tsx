@@ -15,26 +15,43 @@ export default async function SiteFooter() {
   // 这种话也能直接放进去，不会被硬套一个格式。
   const footerText = settings?.footerText?.trim();
 
+  // 页脚链接（如 ICP 备案号）：读取时已过白名单，href 只可能是 http/https/mailto。
+  // 标题用 {} 插值，填进来的是 HTML/JS 也只会原样显示成文本，不会解析执行。
+  const footerLinks = (settings?.footerLinks ?? []).filter(
+    (link) => link.title && link.url
+  );
+
   return (
     <footer className="site-foot">
-      <a href="/">{t("首页")}</a> · {footerText || "© 2026"}{" "}
-      <a href="https://github.com/insapp-dev/inslog">inslog on GitHub</a>
-      {loggedIn ? (
-        <>
-          {" · "}
-          <a href="/settings">{t("设置")}</a>
-          {" · "}
-          <form className="foot-logout d-inline" action="/api/auth/logout" method="post">
-            <button className="foot-link" type="submit">
-              {t("退出登录")}
-            </button>
-          </form>
-        </>
-      ) : (
-        <>
-          {" · "}
-          <a href="/login">{t("登录")}</a>
-        </>
+      <div>
+        <a href="/">{t("首页")}</a> · {footerText || "© 2026"}{" "}
+        <a href="https://github.com/insapp-dev/inslog">inslog on GitHub</a>
+        {loggedIn ? (
+          <>
+            {" · "}
+            <a href="/settings">{t("设置")}</a>
+            {" · "}
+            <form className="foot-logout d-inline" action="/api/auth/logout" method="post">
+              <button className="foot-link" type="submit">
+                {t("退出登录")}
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            {" · "}
+            <a href="/login">{t("登录")}</a>
+          </>
+        )}
+      </div>
+      {footerLinks.length > 0 && (
+        <nav className="site-links d-flex flex-wrap mt-2">
+          {footerLinks.map((link) => (
+            <a href={link.url} key={`${link.title}-${link.url}`} rel="noopener noreferrer">
+              {link.title}
+            </a>
+          ))}
+        </nav>
       )}
     </footer>
   );

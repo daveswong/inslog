@@ -1,5 +1,10 @@
 import { getDb } from "./mongodb";
-import { DEFAULT_SETTINGS, type SettingsDoc, type SocialLinks } from "./types";
+import {
+  DEFAULT_SETTINGS,
+  type FooterLinks,
+  type SettingsDoc,
+  type SocialLinks,
+} from "./types";
 
 /** 自动暂存间隔上限：一天，防止误填超大数字让定时器溢出 */
 const AUTOSAVE_MAX_MINUTES = 1440;
@@ -58,31 +63,69 @@ export function settingsStore(): SettingsStore {
 let settingsFileProblem: string | null = null;
 
 /**
+ * 链接地址白名单：只放行 http / https / mailto。
+ *
+ * 用户填什么都可能——填一段 <script> 或 "javascript:..." 进来，
+ * 如果原样塞进 <a href>，点一下就执行代码了。这里在写入前就把不认识的
+ * 协议整个丢掉（返回空串，随后被 .filter(url => url) 过滤掉），
+ * 所以页面上任何链接的 href 都只可能是安全协议。标题那边是 React 的 {}
+ * 插值，天然转义，填 HTML/JS 也只会原样显示成文本。
+ */
+export function safeLinkUrl(raw: unknown): string {
+  const url = String(raw ?? "").trim();
+  if (!url) return "";
+  try {
+    const protocol = new URL(url).protocol;
+    return protocol === "http:" || protocol === "https:" || protocol === "mailto:"
+      ? url
+      : "";
+  } catch {
+    // 不是绝对路径（比如用户只填了 "example.com"）也当成无效丢掉，
+    // 免得相对路径在 href 里指向站点内的意外位置。
+    return "";
+  }
+}
+
+/**
+ * 链接数组统一清洗：标题去空白当纯文本，网址过白名单，空项丢掉。
+ * 社交链接和页脚链接都走这里，两条路径规则一致。
+ */
+function normalizeLinks(raw: unknown): SocialLinks {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> =>
+      Boolean(item && typeof item === "object")
+    )
+    .map((item) => ({
+      title: String(item.title ?? "").trim(),
+      url: safeLinkUrl(item.url),
+    }))
+    .filter((item) => item.title && item.url);
+}
+
+/**
  * 老版本的社交链接是固定三个字段 { github, x, email }。
  * 新版本改成用户自己填的 { title, url } 数组，读的时候把老数据转过来，不丢链接。
  * 只在读取时转换，不回写——用户下次保存社交链接时自然落成新格式。
  */
 function normalizeSocial(raw: unknown): SocialLinks {
-  if (Array.isArray(raw)) {
-    return raw
-      .filter((item): item is Record<string, unknown> =>
-        Boolean(item && typeof item === "object")
-      )
-      .map((item) => ({
-        title: String(item.title ?? "").trim(),
-        url: String(item.url ?? "").trim(),
-      }))
-      .filter((item) => item.title && item.url);
-  }
+  if (Array.isArray(raw)) return normalizeLinks(raw);
   if (raw && typeof raw === "object") {
     const old = raw as Record<string, unknown>;
     const links: SocialLinks = [];
-    if (old.github) links.push({ title: "GitHub", url: String(old.github) });
-    if (old.x) links.push({ title: "X", url: String(old.x) });
+    const github = safeLinkUrl(old.github);
+    const x = safeLinkUrl(old.x);
+    if (github) links.push({ title: "GitHub", url: github });
+    if (x) links.push({ title: "X", url: x });
     if (old.email) links.push({ title: "Email", url: `mailto:${String(old.email)}` });
     return links;
   }
   return [];
+}
+
+/** 页脚链接读取清洗：没有旧格式，只用新数组格式 */
+function normalizeFooterLinks(raw: unknown): FooterLinks {
+  return normalizeLinks(raw);
 }
 
 /** 文件里读出来的是 JSON，日期得转回 Date */
@@ -120,6 +163,7 @@ function sanitizeSettings(raw: SettingsFileShape): SettingsDoc {
     seoDescription: text(rest.seoDescription),
     seoKeywords: text(rest.seoKeywords),
     social: normalizeSocial(rest.social),
+    footerLinks: normalizeFooterLinks(rest.footerLinks),
     favicon: text(rest.favicon),
     ogImage: text(rest.ogImage),
     footerText: text(rest.footerText),
@@ -166,6 +210,7 @@ export async function getSettings(): Promise<SettingsDoc> {
         ...DEFAULT_SETTINGS,
         ...doc,
         social: normalizeSocial(doc.social),
+        footerLinks: normalizeFooterLinks(doc.footerLinks),
         autosaveMinutes: normalizeAutosaveMinutes(doc.autosaveMinutes),
         versionRetention: normalizeVersionRetention(doc.versionRetention),
         updatedAt: doc.updatedAt ?? new Date(0),

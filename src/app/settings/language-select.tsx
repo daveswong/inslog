@@ -35,18 +35,22 @@ export default function LanguageSelect({ value }: { value: string }) {
 
   return (
     <div className="language-select">
-      <div className="tag-list d-flex flex-wrap">
+      <div className="d-flex flex-wrap">
         {OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            className={`visibility-option ${current === option.value ? "selected" : ""}`}
-            type="button"
-            aria-pressed={current === option.value}
-            disabled={pending}
-            onClick={() => change(option.value)}
-          >
-            {option.label}
-          </button>
+          <div className="form-check form-check-inline" key={option.value}>
+            <input
+              className="form-check-input"
+              type="radio"
+              name="inslog-language"
+              id={`lang-${option.value}`}
+              checked={current === option.value}
+              disabled={pending}
+              onChange={() => change(option.value)}
+            />
+            <label className="form-check-label" htmlFor={`lang-${option.value}`}>
+              {option.label}
+            </label>
+          </div>
         ))}
       </div>
       {pending && <span className="notice">{t("保存中…")}</span>}

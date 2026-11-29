@@ -53,13 +53,17 @@ export interface TagDoc {
   createdAt: Date;
 }
 
-/** 一条社交链接：标题和网址都由站长自己填，不再固定 GitHub / X / Email */
+/** 一条链接：标题和网址都由站长自己填。社交链接、页脚链接共用这个结构 */
 export interface SocialLink {
   title: string;
   url: string;
 }
 
 export type SocialLinks = SocialLink[];
+
+/** 页脚链接：跟社交链接结构一样，只是显示在页脚另起的一行（如 ICP 备案号） */
+export type FooterLink = SocialLink;
+export type FooterLinks = FooterLink[];
 
 export interface SettingsDoc {
   _id: "site";
@@ -70,6 +74,8 @@ export interface SettingsDoc {
   seoDescription: string;
   seoKeywords: string;
   social: SocialLinks;
+  /** 页脚另起一行的链接（标题 + 网址），如 ICP 备案号 */
+  footerLinks: FooterLinks;
   favicon: string;
   ogImage: string;
   footerText: string;
@@ -96,6 +102,7 @@ export const DEFAULT_SETTINGS: Omit<SettingsDoc, "updatedAt"> = {
   seoDescription: "",
   seoKeywords: "",
   social: [],
+  footerLinks: [],
   favicon: "",
   ogImage: "",
   footerText: "",

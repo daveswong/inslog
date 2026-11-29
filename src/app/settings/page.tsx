@@ -9,6 +9,7 @@ import { getStorageProvider } from "@/lib/storage";
 import { mailReady } from "@/lib/change-request";
 import PasskeyManager from "./passkey-manager";
 import TotpManager from "./totp-manager";
+import BackupPanel from "./backup-panel";
 import LanguageSelect from "./language-select";
 import SettingsForm from "./site-form";
 import ThemeToggle from "./theme-toggle";
@@ -47,19 +48,21 @@ export default async function SettingsPage() {
 
   const appearanceExtras = (
     <>
-      <h3 className="form-group">{t("主题")}</h3>
+      <div className="form-label">{t("主题")}</div>
       <ThemeToggle />
-      <h3 className="form-group">{t("界面语言")}</h3>
+      <div className="form-label mt-3">{t("界面语言")}</div>
       <LanguageSelect value={settings.uiLanguage ?? ""} />
     </>
   );
 
   const securityExtras = (
     <>
-      <h3 className="form-group">Passkey</h3>
+      <div className="form-label">Passkey</div>
       <PasskeyManager passkeys={passkeys} authorized={authorized} mailReady={canMail} />
-      <h3 className="form-group">{t("手机验证器")}</h3>
+      <div className="form-label mt-3">{t("手机验证器")}</div>
       <TotpManager bound={bound} mailReady={canMail} />
+      <div className="form-label mt-3">{t("数据备份")}</div>
+      <BackupPanel mailReady={canMail} />
     </>
   );
 

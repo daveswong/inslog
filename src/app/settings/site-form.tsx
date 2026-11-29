@@ -33,10 +33,13 @@ type Values = {
   favicon: string;
   ogImage: string;
   social: SocialRow[];
+  footerLinks: SocialRow[];
 };
 
 let socialSeq = 0;
 const nextSocialId = () => `social-${++socialSeq}`;
+let footerSeq = 0;
+const nextFooterId = () => `footer-${++footerSeq}`;
 
 /**
  * 把设置转成表单的值。
@@ -49,6 +52,11 @@ function toValues(settings: SettingsDoc, prev?: Values): Values {
     const old = prev?.social[index];
     if (old && old.title === link.title && old.url === link.url) return old;
     return { ...link, id: nextSocialId() };
+  });
+  const footerLinks: SocialRow[] = settings.footerLinks.map((link, index) => {
+    const old = prev?.footerLinks[index];
+    if (old && old.title === link.title && old.url === link.url) return old;
+    return { ...link, id: nextFooterId() };
   });
   return {
     siteName: settings.siteName,
@@ -65,6 +73,7 @@ function toValues(settings: SettingsDoc, prev?: Values): Values {
     favicon: settings.favicon,
     ogImage: settings.ogImage,
     social,
+    footerLinks,
   };
 }
 
@@ -96,29 +105,45 @@ export default function SettingsForm({
     setValues((prev) => toValues(settings, prev));
   }, [settings]);
 
+  const linkKey = (key: "social" | "footerLinks") =>
+    JSON.stringify(values[key].map(({ title, url }) => ({ title, url })));
   const changed = (key: keyof Values) =>
-    key === "social"
-      ? JSON.stringify(values.social.map(({ title, url }) => ({ title, url }))) !==
-        JSON.stringify(initial.social.map(({ title, url }) => ({ title, url })))
+    key === "social" || key === "footerLinks"
+      ? linkKey(key) !== linkKeyInitial(key)
       : values[key] !== initial[key];
+
+  function linkKeyInitial(key: "social" | "footerLinks") {
+    return JSON.stringify(
+      initial[key].map(({ title, url }) => ({ title, url }))
+    );
+  }
   const dirtyKeys = (Object.keys(initial) as (keyof Values)[]).filter(changed);
   const dirty = dirtyKeys.length > 0;
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }));
 
-  const updateLink = (index: number, key: keyof SocialLink, value: string) =>
+  const updateLink = (
+    group: "social" | "footerLinks",
+    index: number,
+    key: keyof SocialLink,
+    value: string
+  ) =>
     set(
-      "social",
-      values.social.map((link, i) => (i === index ? { ...link, [key]: value } : link))
+      group,
+      values[group].map((link, i) => (i === index ? { ...link, [key]: value } : link))
     );
-  const addLink = () =>
-    set("social", [
-      ...values.social,
-      { id: nextSocialId(), title: "", url: "" },
+  const addLink = (group: "social" | "footerLinks") =>
+    set(group, [
+      ...values[group],
+      {
+        id: group === "social" ? nextSocialId() : nextFooterId(),
+        title: "",
+        url: "",
+      },
     ]);
-  const removeLink = (index: number) =>
-    set("social", values.social.filter((_, i) => i !== index));
+  const removeLink = (group: "social" | "footerLinks", index: number) =>
+    set(group, values[group].filter((_, i) => i !== index));
 
   // 可见控件用 _ 前缀命名，避免和下面提交的隐藏字段同名
   return (
@@ -129,9 +154,9 @@ export default function SettingsForm({
           type="hidden"
           name={key}
           value={
-            key === "social"
+            key === "social" || key === "footerLinks"
               ? JSON.stringify(
-                  values.social.map(({ title, url }) => ({ title, url }))
+                  values[key].map(({ title, url }) => ({ title, url }))
                 )
               : String(values[key])
           }
@@ -212,6 +237,8 @@ export default function SettingsForm({
 
       <section className="section">
         <h2 className="section-title">{t("外观")}</h2>
+        {/* 主题和界面语言是独立控件（不进这个表单），放在外观组最前面 */}
+        {appearanceExtras && <div className="settings-extras">{appearanceExtras}</div>}
         <div>
           <ImageField
             name="_favicon"
@@ -278,19 +305,7 @@ export default function SettingsForm({
               {t("保存前的旧版本会留下；填 0 表示不限，超出数量自动清理最旧的")}
             </div>
           </div>
-          <div className="mb-3">
-            <label className="form-label" htmlFor="footerText">{t("页脚文字")}</label>
-            <input
-              className="form-control rounded-0"
-              id="footerText"
-              name="_footerText"
-              value={values.footerText}
-              onChange={(e) => set("footerText", e.target.value)}
-              placeholder={t("留空则显示 © 2026。填了就整段替换它。")}
-            />
-          </div>
         </div>
-        {appearanceExtras && <div className="settings-extras">{appearanceExtras}</div>}
       </section>
 
       <section className="section">
@@ -304,27 +319,75 @@ export default function SettingsForm({
               <input
                 className="search-input"
                 value={link.title}
-                onChange={(e) => updateLink(index, "title", e.target.value)}
+                onChange={(e) => updateLink("social", index, "title", e.target.value)}
                 placeholder={t("标题")}
                 aria-label={t("第 {n} 条社交链接的标题", { n: index + 1 })}
               />
               <input
                 className="search-input"
                 value={link.url}
-                onChange={(e) => updateLink(index, "url", e.target.value)}
+                onChange={(e) => updateLink("social", index, "url", e.target.value)}
                 placeholder="https://..."
                 aria-label={t("第 {n} 条社交链接的地址", { n: index + 1 })}
               />
               <button
                 className="btn btn-outline-light btn-plain rounded-0"
                 type="button"
-                onClick={() => removeLink(index)}
+                onClick={() => removeLink("social", index)}
               >
                 {t("删除")}
               </button>
             </div>
           ))}
-          <button className="btn btn-outline-light btn-plain rounded-0" type="button" onClick={addLink}>
+          <button className="btn btn-outline-light btn-plain rounded-0" type="button" onClick={() => addLink("social")}>
+            {t("添加")}
+          </button>
+          <div className="mb-3 mt-4">
+            <label className="form-label" htmlFor="footerText">{t("页脚文字")}</label>
+            <input
+              className="form-control rounded-0"
+              id="footerText"
+              name="_footerText"
+              value={values.footerText}
+              onChange={(e) => set("footerText", e.target.value)}
+              placeholder={t("留空则显示 © 2026。填了就整段替换它。")}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <h2 className="section-title">{t("页脚链接")}</h2>
+        <div className="form-text mb-3">
+          {t("页脚链接单独显示在页脚下方，可放 ICP 备案号等。标题和网址都只当文字显示，填代码不会执行。")}
+        </div>
+        <div>
+          {values.footerLinks.map((link, index) => (
+            <div className="social-row d-flex flex-wrap" key={link.id}>
+              <input
+                className="search-input"
+                value={link.title}
+                onChange={(e) => updateLink("footerLinks", index, "title", e.target.value)}
+                placeholder={t("标题，如 ICP 备案号")}
+                aria-label={t("第 {n} 条页脚链接的标题", { n: index + 1 })}
+              />
+              <input
+                className="search-input"
+                value={link.url}
+                onChange={(e) => updateLink("footerLinks", index, "url", e.target.value)}
+                placeholder="https://..."
+                aria-label={t("第 {n} 条页脚链接的地址", { n: index + 1 })}
+              />
+              <button
+                className="btn btn-outline-light btn-plain rounded-0"
+                type="button"
+                onClick={() => removeLink("footerLinks", index)}
+              >
+                {t("删除")}
+              </button>
+            </div>
+          ))}
+          <button className="btn btn-outline-light btn-plain rounded-0" type="button" onClick={() => addLink("footerLinks")}>
             {t("添加")}
           </button>
         </div>
