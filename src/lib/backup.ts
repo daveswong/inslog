@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { EJSON } from "bson";
 import { getDb } from "./mongodb";
 import { getSettings } from "./settings";
 
@@ -93,19 +94,15 @@ export async function buildBackupZip(): Promise<Uint8Array> {
   ]);
 
   const zip = new JSZip();
-  // _id 是 Mongo 的 ObjectId，转成字符串免得 JSON 里变成怪对象
-  const plain = (doc: Record<string, unknown>) =>
-    JSON.parse(
-      JSON.stringify(doc, (_key, value) =>
-        value && typeof value === "object" && "_bsontype" in value
-          ? String(value)
-          : value
-      )
-    );
-
-  zip.file("posts.json", JSON.stringify(posts.map(plain), null, 2));
-  zip.file("tags.json", JSON.stringify(tags.map(plain), null, 2));
-  zip.file("settings.json", JSON.stringify(settings ?? {}, null, 2));
+  // 用 MongoDB Extended JSON 导出：ObjectId 落成 {"$oid":...}、Date 落成
+  // {"$date":...}。这样在 Atlas / Compass / mongoimport 导入时类型能原样还原，
+  // 站点代码里的 getTime() / toISOString() / new ObjectId(id) 才不会崩。
+  // 普通 JSON.stringify 会把它们压成字符串，导回去就成了「残的」数据。
+  zip.file("posts.json", EJSON.stringify(posts, null, 2));
+  zip.file("tags.json", EJSON.stringify(tags, null, 2));
+  // settings 是单个文档（_id:"site"），包成数组，跟 posts/tags 的导入方式一致
+  zip.file("settings.json", EJSON.stringify([settings ?? {}], null, 2));
+  zip.file("恢复说明.txt", RESTORE_README);
 
   const postsDir = zip.folder("posts")!;
   for (const post of posts) {
@@ -127,6 +124,51 @@ export async function buildBackupZip(): Promise<Uint8Array> {
 
   return zip.generateAsync({ type: "uint8array" });
 }
+
+/**
+ * 恢复说明（随备份一起下载）。改这里记得同步 scripts/export-backup.mjs 的同名常量。
+ * 说明为什么存在：备份是 Extended JSON，得用 MongoDB 的导入工具才能把
+ * ObjectId/Date 类型还原；直接用普通编辑器另存会破坏类型。
+ */
+export const RESTORE_README = `inslog 数据备份 · 恢复说明
+================================
+
+这个压缩包里有三个 JSON 文件，对应数据库的三个集合：
+  posts.json     -> posts 集合（文章，含正文 blocks 和已删除的文章）
+  tags.json      -> tags 集合（标签）
+  settings.json  -> settings 集合（站点设置，只有一个文档 _id = "site"）
+posts/ 目录下的 .md 是给人看的纯文本版本，导入数据库用不到，可以不管。
+
+这些 JSON 是 MongoDB Extended JSON（_id 写成 {"$oid":...}，日期写成
+{"$date":...}），必须用 MongoDB 的导入工具还原类型。不要用普通编辑器
+打开另存为 JSON，否则 ObjectId 和日期会变成字符串，站点会出错。
+
+【恢复到一个全新的空库】推荐
+把 <连接串> 换成你的 MongoDB 连接串，<库名> 换成原来的数据库名
+（就是 .env 里的 MONGODB_DB_NAME，这个名字必须和原来一致），依次执行：
+
+  mongoimport --uri "<连接串>" --db <库名> --collection posts --file posts.json --jsonArray
+  mongoimport --uri "<连接串>" --db <库名> --collection tags --file tags.json --jsonArray
+  mongoimport --uri "<连接串>" --db <库名> --collection settings --file settings.json --jsonArray
+
+如果目标集合里已经有数据、且 _id 可能重复，加 --drop 先清空再导入：
+（--drop 会删掉该集合现有全部数据，确认不要了再加）
+
+【用 MongoDB Compass / Atlas 网页导入】
+  Compass：连上数据库 -> 选库 -> Import Data -> 选 posts.json ->
+           目标集合填 posts，格式选 JSON/Extended JSON -> Import。
+           tags.json 导到 tags，settings.json 导到 settings。
+  Atlas：Database -> 选库 -> Import Data -> 上传对应 JSON -> 填集合名。
+
+【恢复后要注意】
+1. 备份只含 posts / tags / settings，不含登录凭据（Passkey、验证器、
+   待确认记录）。恢复后需要用 RECOVERY_TOKEN（应急恢复密钥）登录，
+   再到设置页重新绑定 Passkey / 验证器。
+2. 图片和附件本身存在对象存储（Vercel Blob / S3 / 本地），
+   备份里只有它们的网址，不含文件本体。恢复数据库后，
+   确保对象存储服务还在、文件还在，图片才显示得出来。
+3. 导入完成后打开站点首页确认文章和设置都正常，再重新绑定登录方式。
+`;
 
 /** 备份文件名带上时间戳，方便区分多次下载 */
 export function backupFileName(): string {

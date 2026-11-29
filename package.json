@@ -40,6 +40,7 @@
     "@simplewebauthn/server": "^13.3.3",
     "@vercel/blob": "^2.9.0",
     "bootstrap": "5.3.9",
+    "bson": "7.3.4",
     "jose": "^6.2.18",
     "jszip": "^3.10.2",
     "mongodb": "^7.9.1",
