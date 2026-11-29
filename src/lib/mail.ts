@@ -72,6 +72,25 @@ export async function isMailConfigured(): Promise<boolean> {
   return (await mailConfig()) !== null;
 }
 
+/**
+ * 把发件人显示名换成站点名，邮箱地址原样保留。
+ *
+ * RESEND_FROM / SMTP_FROM 里填的显示名可能是旧站名或测试名（比如 inslug），
+ * 收件人看不出是哪封信。这里不改环境变量（程序绝不写服务器配置），只在
+ * 真正发信的那一刻用设置里的站点名覆盖显示名，邮箱地址不动，免得收件方
+ * 因为发件地址变了把它判成垃圾邮件。
+ *
+ * 支持 "名字 <a@b.com>" 和 "a@b.com" 两种写法；站点名为空则原样返回。
+ */
+export function withSiteFrom(from: string, siteName: string): string {
+  const raw = from.trim();
+  const name = siteName.trim();
+  if (!name) return raw;
+  const match = raw.match(/^(.*?)<\s*([^<>]+)\s*>$/);
+  if (!match) return raw.includes("@") ? `${name} <${raw}>` : raw;
+  return `${name} <${match[2].trim()}>`;
+}
+
 export async function sendMail(input: {
   to: string;
   subject: string;
@@ -82,6 +101,17 @@ export async function sendMail(input: {
   const cfg = await mailConfig();
   if (!cfg) throw new Error(t("还没配发信服务"));
 
+  // 发件人显示名统一用站点名，收件人一眼能看出是哪个站发的。
+  // 读设置失败（数据库还没配好）时保持 from 原样，不影响发信。
+  let from = cfg.from;
+  try {
+    const { getSettings } = await import("./settings");
+    const siteName = (await getSettings()).siteName;
+    from = withSiteFrom(cfg.from, siteName);
+  } catch {
+    // 用原 from
+  }
+
   if (cfg.provider === "smtp") {
     const transport = nodemailer.createTransport({
       host: cfg.host,
@@ -90,7 +120,7 @@ export async function sendMail(input: {
       auth: cfg.user ? { user: cfg.user, pass: cfg.password ?? "" } : undefined,
     });
     await transport.sendMail({
-      from: cfg.from,
+      from,
       to: input.to,
       subject: input.subject,
       text: input.text,
@@ -106,7 +136,7 @@ export async function sendMail(input: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: cfg.from,
+      from,
       to: [input.to],
       subject: input.subject,
       text: input.text,

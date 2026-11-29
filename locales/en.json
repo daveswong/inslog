@@ -525,5 +525,12 @@
   "发送备份链接": "Send backup link",
   "备份链接已发到通知邮箱：30 分钟内有效，只能用一次。请到邮箱打开链接下载。": "Backup link sent to your notification email: valid for 30 minutes, single use. Open the link in your inbox to download.",
   "阅读与写作": "Reading & writing",
-  "链接": "Links"
+  "链接": "Links",
+  "有人在 {site} 请求{action}。": "Someone requested {action} on {site}.",
+  "{site}：确认{action}": "{site}: confirm {action}",
+  "你好，距离上次备份 {site} 的数据已经过去一个月了。": "It has been a month since the last backup of {site}.",
+  "建议登录站点，到「站点设置 → 安全 → 数据备份」下载一份最新备份，以防数据库出问题时可以恢复。": "Please sign in and download a fresh backup from Settings → Security → Data backup, so your data can be restored if the database fails.",
+  "站点地址：": "Site: ",
+  "这是一封定期提醒邮件，不需要回复，也没有需要确认的操作。": "This is a scheduled reminder. No reply or action is needed.",
+  "{site}：该备份数据了": "{site}: time to back up your data"
 }

@@ -1,5 +1,6 @@
 // 首页：站点信息 + 搜索 + 标签 + 文章时间线（全部来自数据库）
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { listPosts, listTags } from "@/lib/posts";
 import { getSettings } from "@/lib/settings";
 import { isLoggedIn } from "@/lib/auth";
@@ -8,6 +9,7 @@ import InstallHint from "@/components/install-hint";
 import { isDbConfigured } from "@/lib/mongodb";
 import { formatDate, postDisplayDate, postFlags } from "@/lib/post-utils";
 import { getT } from "@/lib/i18n";
+import { maybeSendBackupReminder } from "@/lib/backup-reminder";
 
 // new 标签依赖当前时间，文章也随时会变，必须动态渲染
 export const dynamic = "force-dynamic";
@@ -69,6 +71,10 @@ export default async function Home({ searchParams }: Props) {
 
   // 数据库还没配好（全新部署的第一步）时，给安装入口而不是 500
   if (!(await isDbConfigured())) return <InstallHint />;
+
+  // 每月一次的备份提醒：响应发出后再异步检查，不拖慢首页渲染。
+  // 检查内部自带「没配邮箱就跳过」和 30 天间隔判断，失败也不影响页面。
+  after(() => maybeSendBackupReminder());
 
   // 访客只看 public；登录后 private / draft 也出现在同一条时间线里，靠标题前的标签区分
   const [{ items, total }, tags] = await Promise.all([

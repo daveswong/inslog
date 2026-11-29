@@ -72,9 +72,11 @@ async function sendConfirmMail(input: {
   const validity = input.validityText ?? t("10 分钟内有效，只能用一次");
   const when = formatDateTime(new Date());
   const device = input.ua.slice(0, 120) || t("未知");
+  // 邮件里标明是哪个站点发的：站点名来自设置，不再写死程序名。
+  const siteLabel = settings.siteName.trim() || "inslog";
 
   const text = [
-    `有人在 inslog 请求${input.actionText}。`,
+    t("有人在 {site} 请求{action}。", { site: siteLabel, action: input.actionText }),
     "",
     t("确认地址（{validity}）：", { validity }),
     url,
@@ -88,7 +90,7 @@ async function sendConfirmMail(input: {
   ].join("\n");
 
   const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.7;color:#111">
-  <p>有人在 inslog 请求${escapeHtml(input.actionText)}。</p>
+  <p>${escapeHtml(t("有人在 {site} 请求{action}。", { site: siteLabel, action: input.actionText }))}</p>
   <p><a href="${escapeHtml(url)}" style="color:#1a4fa0">确认${escapeHtml(input.actionText)}</a></p>
   <p style="color:#888;font-size:13px">${escapeHtml(validity)}。</p>
   <p style="color:#888;font-size:13px">${escapeHtml(input.consequence)}</p>
@@ -101,7 +103,12 @@ async function sendConfirmMail(input: {
 </div>`;
 
   try {
-    await sendMail({ to, subject: `inslog：确认${input.actionText}`, text, html });
+    await sendMail({
+      to,
+      subject: t("{site}：确认{action}", { site: siteLabel, action: input.actionText }),
+      text,
+      html,
+    });
   } catch (error) {
     // 邮件没发出去就把那条待确认记录删掉：
     // 留着的话它白占「10 分钟 3 封」的配额，用户重试会立刻被限流，
