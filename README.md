@@ -8,7 +8,13 @@
 
 **归属权在你手里。** 内容在 MongoDB，文件在 Vercel Blob / S3 / 本地磁盘，邮件走 Resend / SMTP。服务可换，配置由你自己保存。公开部署需在页脚保留源码链接。
 
+**在线演示**：[inslog.insapp.tech](https://inslog.insapp.tech) · **使用教程**：[从认识到部署的六篇入门指南](https://inslog.insapp.tech/posts/start-01-know-and-prepare)（[仓库文档](docs/)）
+
 安装：`npm i @insapp-dev/inslog`
+
+## 适合谁
+
+一个人写、一个人用，想要路径短、界面干净、数据完全掌握在自己手里——inslog 正合适。如果你需要评论、会员、多作者、可视化装修或换模板，它刻意不做这些，可能不适合你。
 
 ## 能做什么
 
@@ -61,7 +67,7 @@ npm run build
 ## 参与开发
 
 - 改动走 `nightly`，先推上去跑一段确认没问题，再由维护者确认同步到 `main`；`main` 是发布分支，任何时候都不擅自推。
-- 发布命令：`npm run release`（在 `nightly` 上执行，force push nightly → main，不打 tag、不建 GitHub Release）。
+- 发布命令：`npm run release`（在 `nightly` 上执行，force push nightly → main）。正式版本由维护者另打 tag 并创建 GitHub Release。
 - 提交信息用中文短句，说清做了什么即可。
 - 代码注释用中文，文件编码 UTF-8。
 - 改界面文案同步 `locales/en.json`；缺翻译回退中文。
