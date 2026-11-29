@@ -12,9 +12,39 @@ export interface PostDoc {
   visibility: Visibility;
   /** 置顶：排在这条时间线的最前面，方便别人找到 */
   pinned: boolean;
+  /** 软删除标记：true 表示已删除，前台一律当作不存在；老文档缺字段按 false 处理 */
+  deleted?: boolean;
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** 快照来源：正常保存前留底 / 恢复前留底 */
+export type RevisionReason = "save" | "beforeRestore";
+
+/**
+ * 文章历史版本快照（独立 revisions 集合，不内嵌进 PostDoc）。
+ * 用文章的 _id 关联，不用可变的 slug。
+ * 不存 plainText——恢复时从 blocks 重算即可，省一份重复数据。
+ * excerpt/wordCount 是给列表用的小摘要，避免列表查询去读整篇 blocks。
+ */
+export interface RevisionDoc {
+  _id?: unknown;
+  postId: string;
+  title: string;
+  blocks: Block[];
+  tags: string[];
+  visibility: Visibility;
+  pinned: boolean;
+  publishedAt: Date | null;
+  /** 正文开头摘要（列表用，非完整 plainText） */
+  excerpt: string;
+  /** 字数（列表与 modal 的可识别信息） */
+  wordCount: number;
+  /** 内容指纹，用于「内容没变就不存」的节流判断 */
+  hash: string;
+  snapshottedAt: Date;
+  reason: RevisionReason;
 }
 
 export interface TagDoc {
@@ -52,6 +82,8 @@ export interface SettingsDoc {
   uiLanguage: string;
   /** 自动暂存间隔，单位分钟；0 表示关闭 */
   autosaveMinutes: number;
+  /** 每篇文章最多保留的历史版本数；0 表示不限制 */
+  versionRetention: number;
   updatedAt: Date;
 }
 
@@ -72,4 +104,5 @@ export const DEFAULT_SETTINGS: Omit<SettingsDoc, "updatedAt"> = {
   setupCompleted: false,
   uiLanguage: "",
   autosaveMinutes: 5,
+  versionRetention: 10,
 };

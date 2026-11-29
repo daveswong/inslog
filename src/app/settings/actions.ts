@@ -2,7 +2,7 @@
 
 // 站点设置的保存：只处理站点展示信息，不碰任何数据库连接配置
 import { isLoggedIn } from "@/lib/auth";
-import { normalizeAutosaveMinutes, saveSettings } from "@/lib/settings";
+import { normalizeAutosaveMinutes, normalizeVersionRetention, saveSettings } from "@/lib/settings";
 import type { SocialLink } from "@/lib/types";
 import { getT } from "@/lib/i18n";
 
@@ -58,6 +58,9 @@ export async function saveSiteSettings(
     }
     if (has("autosaveMinutes")) {
       changes.autosaveMinutes = normalizeAutosaveMinutes(value("autosaveMinutes"));
+    }
+    if (has("versionRetention")) {
+      changes.versionRetention = normalizeVersionRetention(value("versionRetention"));
     }
     if (has("social")) {
       let links: unknown;

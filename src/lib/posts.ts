@@ -1,35 +1,14 @@
 import { ObjectId } from "mongodb";
 import { getDb } from "./mongodb";
 import { makeSlug } from "./slug";
+import { blocksToPlainText } from "./block-text";
 import type { PostDoc, Visibility } from "./types";
 
-/** 从 BlockNote 块里提取纯文本，供搜索使用 */
-function blocksToPlainText(blocks: unknown[]): string {
-  const parts: string[] = [];
-  const walk = (items: unknown[]) => {
-    for (const item of items) {
-      if (!item || typeof item !== "object") continue;
-      const block = item as Record<string, unknown>;
-      const content = block.content;
-      if (typeof content === "string") {
-        parts.push(content);
-      } else if (Array.isArray(content)) {
-        for (const c of content) {
-          if (
-            c &&
-            typeof c === "object" &&
-            typeof (c as Record<string, unknown>).text === "string"
-          ) {
-            parts.push((c as Record<string, unknown>).text as string);
-          }
-        }
-      }
-      if (Array.isArray(block.children)) walk(block.children);
-    }
-  };
-  walk(blocks);
-  return parts.join(" ");
-}
+/**
+ * 软删除：已删文章标记 deleted=true，但文档仍留在库里。
+ * 所有读取/冲突检查都要带上这个条件；用 $ne 是为了兼容没有该字段的老文档。
+ */
+const NOT_DELETED = { deleted: { $ne: true } };
 
 /**
  * 定稿时间：public 和 private 都算定稿，draft 为 null。
@@ -64,10 +43,11 @@ export async function createPost(input: {
   const posts = db.collection<PostDoc>("posts");
   const now = new Date();
 
+  // 已删文章的 slug 已释放，可以复用——冲突检查只看未删文档
   let slug: string;
   if (input.customSlug) {
     // 用户指定的地址不带随机后缀，撞车必须报错，不能悄悄换一个
-    if (await posts.findOne({ slug: input.customSlug })) {
+    if (await posts.findOne({ slug: input.customSlug, ...NOT_DELETED })) {
       throw new SlugConflictError();
     }
     slug = input.customSlug;
@@ -76,7 +56,7 @@ export async function createPost(input: {
     // 每生成一个 slug 都要检查一次，「先判断再生成」会漏掉最后一次生成的那个。
     slug = makeSlug(input.title);
     for (let attempt = 0; attempt < 6; attempt++) {
-      const clash = await posts.findOne({ slug });
+      const clash = await posts.findOne({ slug, ...NOT_DELETED });
       if (!clash) break;
       slug = makeSlug(input.title);
     }
@@ -90,6 +70,7 @@ export async function createPost(input: {
     tags: input.tags,
     visibility: input.visibility,
     pinned: input.pinned ?? false,
+    deleted: false,
     publishedAt: publishedAtFor(input.visibility, null, now),
     createdAt: now,
     updatedAt: now,
@@ -113,12 +94,15 @@ export async function updatePost(
 ): Promise<PostDoc | null> {
   const db = await getDb();
   const posts = db.collection<PostDoc>("posts");
-  const existing = await posts.findOne({ slug });
+  const existing = await posts.findOne({ slug, ...NOT_DELETED });
   if (!existing) return null;
 
   // 地址改了才做重名检查和写入；不变时连查都不用查
   const finalSlug = input.newSlug && input.newSlug !== slug ? input.newSlug : slug;
-  if (finalSlug !== slug && (await posts.findOne({ slug: finalSlug }))) {
+  if (
+    finalSlug !== slug &&
+    (await posts.findOne({ slug: finalSlug, ...NOT_DELETED }))
+  ) {
     throw new SlugConflictError();
   }
 
@@ -169,7 +153,8 @@ export async function getPostBySlug(
   includeHidden = false
 ): Promise<PostDoc | null> {
   const db = await getDb();
-  const filter: Record<string, unknown> = { slug };
+  // 已删文章无论是否登录都当作不存在（includeHidden 只放宽可见性，不放宽删除）
+  const filter: Record<string, unknown> = { slug, ...NOT_DELETED };
   if (!includeHidden) filter.visibility = "public";
   const doc = await db.collection<PostDoc>("posts").findOne(filter);
   return doc;
@@ -184,7 +169,7 @@ export async function listPosts(opts: {
   query?: string;
 } = {}): Promise<{ items: PostDoc[]; total: number }> {
   const db = await getDb();
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = { ...NOT_DELETED };
 
   // 访客默认只看 public；登录后 includeHidden 则不加可见性限制
   if (opts.visibility) {
@@ -239,9 +224,13 @@ export async function listPosts(opts: {
 
 export async function deletePost(slug: string): Promise<boolean> {
   const db = await getDb();
-  const result = await db.collection<PostDoc>("posts").deleteOne({ slug });
-  if (result.deletedCount > 0) await syncTags(db, []);
-  return result.deletedCount > 0;
+  // 软删除：标记后前台一律当不存在，但文档留在库里。slug 随之释放，可被新文章复用。
+  const result = await db.collection<PostDoc>("posts").updateOne(
+    { slug, ...NOT_DELETED },
+    { $set: { deleted: true, updatedAt: new Date() } }
+  );
+  if (result.modifiedCount > 0) await syncTags(db, []);
+  return result.modifiedCount > 0;
 }
 
 /** 保存文章后同步标签表：用到的补进表里，没人再引用的删掉 */
@@ -262,7 +251,7 @@ async function syncTags(
     if (usedTags.includes(name)) continue;
     const used = await db
       .collection<PostDoc>("posts")
-      .countDocuments({ tags: name });
+      .countDocuments({ tags: name, ...NOT_DELETED });
     if (used === 0) await db.collection("tags").deleteOne({ name });
   }
 }
@@ -278,6 +267,6 @@ export async function listTags(opts: { includeHidden?: boolean } = {}): Promise<
   if (opts.includeHidden) return names;
   const used = (await db
     .collection<PostDoc>("posts")
-    .distinct("tags", { visibility: "public" })) as string[];
+    .distinct("tags", { visibility: "public", ...NOT_DELETED })) as string[];
   return names.filter((name) => used.includes(name));
 }

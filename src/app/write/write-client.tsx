@@ -8,10 +8,17 @@ import { useRouter } from "next/navigation";
 import type { Block } from "@blocknote/core";
 import type { Visibility } from "@/lib/types";
 import { deletePostAction, savePost } from "./actions";
+import {
+  getRevisionAction,
+  listRevisionsAction,
+  restoreRevisionAction,
+} from "./revision-actions";
+import type { RevisionDetail, RevisionSummary } from "@/lib/revisions";
 import { useT } from "@/components/i18n-provider";
 
 type Props = {
   slug: string | null;
+  postId: string | null;
   initialTitle: string;
   initialTags: string[];
   initialBlocks: Block[];
@@ -36,8 +43,52 @@ type Draft = {
 
 const draftKeyFor = (slug: string | null) => `inslog:autosave:${slug ?? "new"}`;
 
+type DiffLine = { type: "same" | "add" | "remove"; text: string };
+
+/**
+ * 轻量行级差异：比较「当前版本」和「历史版本」，展示恢复到历史版本的增减。
+ * 用 LCS 求最长公共子序列，几十行实现，不引入依赖。
+ * oldLines=当前已保存版，newLines=快照版；add 表示快照里多出来的行。
+ */
+function diffLines(oldLines: string[], newLines: string[]): DiffLine[] {
+  const n = oldLines.length;
+  const m = newLines.length;
+  // dp[i][j] = old 前 i 行与 new 前 j 行的 LCS 长度
+  const dp: number[][] = Array.from({ length: n + 1 }, () =>
+    new Array<number>(m + 1).fill(0)
+  );
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      dp[i][j] =
+        oldLines[i - 1] === newLines[j - 1]
+          ? dp[i - 1][j - 1] + 1
+          : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+  const out: DiffLine[] = [];
+  let i = n;
+  let j = m;
+  while (i > 0 && j > 0) {
+    if (oldLines[i - 1] === newLines[j - 1]) {
+      out.push({ type: "same", text: oldLines[i - 1] });
+      i--;
+      j--;
+    } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+      out.push({ type: "remove", text: oldLines[i - 1] });
+      i--;
+    } else {
+      out.push({ type: "add", text: newLines[j - 1] });
+      j--;
+    }
+  }
+  while (i > 0) out.push({ type: "remove", text: oldLines[--i] });
+  while (j > 0) out.push({ type: "add", text: newLines[--j] });
+  return out.reverse();
+}
+
 export default function WriteClient({
   slug,
+  postId,
   initialTitle,
   initialTags,
   initialBlocks,
@@ -77,6 +128,14 @@ export default function WriteClient({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [hint, setHint] = useState("");
+
+  // 版本历史：列表在打开时按需拉取，点某条才取全文（含差异）
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [revisions, setRevisions] = useState<RevisionSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [detail, setDetail] = useState<RevisionDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   // 自动暂存：间隔由站点设置统一下发；草稿只存在本机浏览器，不进数据库、不回显给服务器
   const autosaveMin = Math.max(0, Math.floor(autosaveMinutes || 0));
@@ -202,7 +261,7 @@ export default function WriteClient({
   const handleDelete = async () => {
     if (!slug || deleting) return;
     // 删除不可撤销，必须先明确确认
-    if (!window.confirm(t("确定删除这篇文章？删除后无法恢复。"))) return;
+    if (!window.confirm(t("确定删除这篇文章？删除后前台将不再显示。"))) return;
     setDeleting(true);
     setHint(t("删除中…"));
     const result = await deletePostAction(slug);
@@ -215,6 +274,55 @@ export default function WriteClient({
     router.push("/");
     router.refresh();
   };
+
+  const openHistory = async () => {
+    if (!slug || historyLoading) return;
+    setHistoryOpen(true);
+    setDetail(null);
+    setHistoryLoading(true);
+    const result = await listRevisionsAction(slug);
+    setHistoryLoading(false);
+    if (result.ok) setRevisions(result.data);
+    else setHint(result.error);
+  };
+
+  const openDetail = async (revisionId: string) => {
+    if (!slug || detailLoading) return;
+    setDetailLoading(true);
+    const result = await getRevisionAction(slug, revisionId);
+    setDetailLoading(false);
+    if (result.ok) setDetail(result.data);
+    else setHint(result.error);
+  };
+
+  const handleRestore = async () => {
+    if (!slug || !detail || restoring) return;
+    if (
+      !window.confirm(
+        t("恢复到此刻会覆盖当前已保存的内容（当前内容会先存成一个版本）。确定继续？")
+      )
+    ) {
+      return;
+    }
+    setRestoring(true);
+    const result = await restoreRevisionAction(slug, detail.id);
+    setRestoring(false);
+    if (!result.ok) {
+      setHint(result.error);
+      return;
+    }
+    // 恢复后重新加载页面，让编辑器读到写回的内容；清掉本地草稿免得冲掉它
+    clearDraft();
+    setHistoryOpen(false);
+    router.refresh();
+  };
+
+  const reasonLabel = (reason: RevisionDetail["reason"]) =>
+    reason === "beforeRestore" ? t("恢复前留底") : t("保存前");
+
+  const diff = detail
+    ? diffLines(detail.currentLines, detail.lines)
+    : [];
 
   return (
     <>
@@ -348,6 +456,16 @@ export default function WriteClient({
           >
             {saveLabel}
           </button>
+          {slug && !saving && (
+            <button
+              className="write-delete-link"
+              type="button"
+              disabled={deleting}
+              onClick={openHistory}
+            >
+              {t("版本历史")}
+            </button>
+          )}
           {slug && (
             <button
               className="write-delete-link"
@@ -361,6 +479,137 @@ export default function WriteClient({
         </div>
         {hint && <div className="write-save-hint">{hint}</div>}
       </div>
+
+      {historyOpen && (
+        <>
+          <div
+            className="modal-backdrop fade show"
+            onClick={() => setHistoryOpen(false)}
+          />
+          <div
+            className="modal fade show d-block"
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("版本历史")}
+          >
+            <div className="modal-dialog modal-dialog-scrollable modal-lg">
+              <div className="modal-content">
+                <div className="modal-header">
+                  <h5 className="modal-title">
+                    {detail ? t("版本详情") : t("版本历史")}
+                  </h5>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    aria-label={t("关闭")}
+                    onClick={() => setHistoryOpen(false)}
+                  />
+                </div>
+                <div className="modal-body">
+                  {historyLoading && <div className="notice">{t("加载中…")}</div>}
+
+                  {!historyLoading && revisions.length === 0 && (
+                    <div className="notice">{t("还没有历史版本")}</div>
+                  )}
+
+                  {!historyLoading && revisions.length > 0 && (
+                    <div className="list-group mb-3">
+                      {revisions.map((rev) => (
+                        <button
+                          key={rev.id}
+                          type="button"
+                          className={`list-group-item list-group-item-action ${
+                            detail?.id === rev.id ? "active" : ""
+                          }`}
+                          onClick={() => openDetail(rev.id)}
+                        >
+                          <div className="d-flex justify-content-between flex-wrap gap-2">
+                            <span>
+                              {new Date(rev.snapshottedAt).toLocaleString()}
+                            </span>
+                            <span>
+                              {reasonLabel(rev.reason)} · {rev.wordCount} {t("字")}
+                            </span>
+                          </div>
+                          <div className="text-truncate">{rev.title || t("无标题")}</div>
+                          {rev.excerpt && (
+                            <div className="small text-truncate opacity-75">
+                              {rev.excerpt}
+                            </div>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {detailLoading && <div className="notice">{t("加载中…")}</div>}
+
+                  {!detailLoading && detail && (
+                    <div className="border-top pt-3">
+                      <div className="mb-2">
+                        {new Date(detail.snapshottedAt).toLocaleString()} ·{" "}
+                        {reasonLabel(detail.reason)} · {detail.wordCount} {t("字")}
+                      </div>
+                      <div className="small opacity-75 mb-3">
+                        {t("可见性")}：{detail.visibility} · {t("标签")}：
+                        {detail.tags.length ? detail.tags.join("、") : t("无")}
+                      </div>
+                      <div className="fw-semibold mb-2">
+                        {t("正文差异（当前 → 该版本）")}
+                      </div>
+                      {diff.length === 0 ? (
+                        <div className="small opacity-75">{t("正文没有变化")}</div>
+                      ) : (
+                        <div className="diff-view">
+                          {diff.map((line, idx) => (
+                            <div
+                              key={idx}
+                              className={
+                                line.type === "add"
+                                  ? "diff-add"
+                                  : line.type === "remove"
+                                    ? "diff-remove"
+                                    : "diff-same"
+                              }
+                            >
+                              <span className="diff-sign">
+                                {line.type === "add"
+                                  ? "+"
+                                  : line.type === "remove"
+                                    ? "−"
+                                    : " "}
+                              </span>
+                              <span>{line.text || "\u00a0"}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-light btn-plain rounded-0"
+                    onClick={() => setHistoryOpen(false)}
+                  >
+                    {t("取消")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-light btn-plain rounded-0"
+                    disabled={!detail || restoring}
+                    onClick={handleRestore}
+                  >
+                    {restoring ? t("恢复中…") : t("恢复到此刻")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }

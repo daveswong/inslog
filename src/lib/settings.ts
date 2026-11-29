@@ -4,6 +4,9 @@ import { DEFAULT_SETTINGS, type SettingsDoc, type SocialLinks } from "./types";
 /** 自动暂存间隔上限：一天，防止误填超大数字让定时器溢出 */
 const AUTOSAVE_MAX_MINUTES = 1440;
 
+/** 每篇最多保留的版本数上限：防止误填超大数字拖慢列表查询 */
+const VERSION_MAX_RETENTION = 200;
+
 /**
  * 自动暂存间隔的统一校验：非数字、负数回退默认值，0 表示关闭，上限截断。
  * 保存表单和读取配置文件都走这里，避免两条路径规则不一致。
@@ -16,6 +19,19 @@ export function normalizeAutosaveMinutes(raw: unknown): number {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) return DEFAULT_SETTINGS.autosaveMinutes;
   return Math.min(AUTOSAVE_MAX_MINUTES, Math.floor(n));
+}
+
+/**
+ * 历史版本保留数的统一校验：空值/负数/非数字回退默认值，0 表示不限，设上限截断。
+ * 和自动暂存一样，保存表单与读配置文件都走这里，两条路径规则一致。
+ */
+export function normalizeVersionRetention(raw: unknown): number {
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return DEFAULT_SETTINGS.versionRetention;
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return DEFAULT_SETTINGS.versionRetention;
+  return Math.min(VERSION_MAX_RETENTION, Math.floor(n));
 }
 import { getEnvValue } from "./env-config";
 import { readSettingsFile, writeSettingsFile, type SettingsFileShape } from "./settings-file";
@@ -90,6 +106,7 @@ function sanitizeSettings(raw: SettingsFileShape): SettingsDoc {
   const notifyEmail = String(rest.notifyEmail ?? "");
   const uiLanguage = String(rest.uiLanguage ?? "");
   const autosaveMinutes = normalizeAutosaveMinutes(rest.autosaveMinutes);
+  const versionRetention = normalizeVersionRetention(rest.versionRetention);
 
   const text = (value: unknown): string =>
     typeof value === "string" ? value : value == null ? "" : String(value);
@@ -114,6 +131,7 @@ function sanitizeSettings(raw: SettingsFileShape): SettingsDoc {
     setupCompleted: rest.setupCompleted === true,
     uiLanguage,
     autosaveMinutes,
+    versionRetention,
     _id: "site",
     updatedAt: toDate(rawUpdatedAt),
   } as SettingsDoc;
@@ -149,6 +167,7 @@ export async function getSettings(): Promise<SettingsDoc> {
         ...doc,
         social: normalizeSocial(doc.social),
         autosaveMinutes: normalizeAutosaveMinutes(doc.autosaveMinutes),
+        versionRetention: normalizeVersionRetention(doc.versionRetention),
         updatedAt: doc.updatedAt ?? new Date(0),
       } as SettingsDoc;
     }

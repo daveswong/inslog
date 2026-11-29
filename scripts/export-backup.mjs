@@ -91,7 +91,9 @@ for (const post of posts) {
     "",
   ].join("\n");
 
-  const file = `${post.slug}.md`.replace(/[^a-zA-Z0-9._-]/g, "-");
+  // 已删文章同样导出（数据不真删）；文件名加 -deleted 后缀，
+  // 避免和复用同一 slug 的新文章互相覆盖
+  const file = `${post.slug}${post.deleted ? "-deleted" : ""}.md`.replace(/[^a-zA-Z0-9._-]/g, "-");
   // 文件/音视频都在正文块里，blocksToMarkdown 会一并转出来
   writeFileSync(
     join(outDir, "posts", file),

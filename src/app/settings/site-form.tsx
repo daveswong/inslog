@@ -27,6 +27,7 @@ type Values = {
   seoKeywords: string;
   postsPerPage: number;
   autosaveMinutes: number;
+  versionRetention: number;
   footerText: string;
   notifyEmail: string;
   favicon: string;
@@ -58,6 +59,7 @@ function toValues(settings: SettingsDoc, prev?: Values): Values {
     seoKeywords: settings.seoKeywords,
     postsPerPage: settings.postsPerPage,
     autosaveMinutes: settings.autosaveMinutes,
+    versionRetention: settings.versionRetention,
     footerText: settings.footerText,
     notifyEmail: settings.notifyEmail ?? "",
     favicon: settings.favicon,
@@ -257,6 +259,23 @@ export default function SettingsForm({
             />
             <div className="form-text">
               {t("填 0 关闭；草稿只存在写作这台设备的浏览器里")}
+            </div>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="versionRetention">{t("每篇保留的历史版本数")}</label>
+            <input
+              className="form-control rounded-0"
+              id="versionRetention"
+              name="_versionRetention"
+              type="number"
+              min={0}
+              max={200}
+              step={1}
+              value={values.versionRetention}
+              onChange={(e) => set("versionRetention", Number(e.target.value))}
+            />
+            <div className="form-text">
+              {t("保存前的旧版本会留下；填 0 表示不限，超出数量自动清理最旧的")}
             </div>
           </div>
           <div className="mb-3">

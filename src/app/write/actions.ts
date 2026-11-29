@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import type { Block } from "@blocknote/core";
 import { isLoggedIn } from "@/lib/auth";
-import { createPost, deletePost, updatePost, SlugConflictError } from "@/lib/posts";
+import { createPost, deletePost, getPostBySlug, updatePost, SlugConflictError } from "@/lib/posts";
 import { normalizeCustomSlug } from "@/lib/slug";
+import { getSettings } from "@/lib/settings";
+import { recordRevision } from "@/lib/revisions";
 import type { Visibility } from "@/lib/types";
 import { getT } from "@/lib/i18n";
 
@@ -42,6 +44,15 @@ export async function savePost(input: {
 
   try {
     if (input.slug) {
+      // 保存前给「库里当前的旧版本」留一份快照。快照失败不影响下面的保存。
+      // 用 includeHidden=true 才能读到私有/草稿文章的旧版本。
+      const [old, settings] = await Promise.all([
+        getPostBySlug(input.slug, true),
+        getSettings(),
+      ]);
+      if (old) {
+        await recordRevision(old, "save", settings.versionRetention);
+      }
       const updated = await updatePost(input.slug, {
         ...payload,
         newSlug: customSlug,

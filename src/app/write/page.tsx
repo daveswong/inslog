@@ -35,6 +35,7 @@ export default async function WritePage({ searchParams }: Props) {
     <main className="container mx-auto py-5 col-md-9 col-lg-6 write-page">
       <WriteClient
         slug={post?.slug ?? null}
+        postId={post ? String(post._id) : null}
         initialTitle={post?.title ?? ""}
         initialTags={post?.tags ?? []}
         initialBlocks={post?.blocks ?? []}
