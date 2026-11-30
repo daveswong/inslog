@@ -146,6 +146,18 @@ export default function SettingsForm({
     ]);
   const removeLink = (group: "social" | "footerLinks", index: number) =>
     set(group, values[group].filter((_, i) => i !== index));
+  // 相邻两条交换位置；首尾越界直接忽略。数组顺序就是页面上的显示顺序。
+  const moveLink = (
+    group: "social" | "footerLinks",
+    index: number,
+    dir: -1 | 1
+  ) => {
+    const target = index + dir;
+    if (target < 0 || target >= values[group].length) return;
+    const list = [...values[group]];
+    [list[index], list[target]] = [list[target], list[index]];
+    set(group, list);
+  };
 
   // 可见控件用 _ 前缀命名，避免和下面提交的隐藏字段同名
   return (
@@ -367,6 +379,24 @@ export default function SettingsForm({
               <button
                 className="btn btn-outline-light btn-plain rounded-0"
                 type="button"
+                aria-label={t("上移")}
+                disabled={index === 0}
+                onClick={() => moveLink("social", index, -1)}
+              >
+                ↑
+              </button>
+              <button
+                className="btn btn-outline-light btn-plain rounded-0"
+                type="button"
+                aria-label={t("下移")}
+                disabled={index === values.social.length - 1}
+                onClick={() => moveLink("social", index, 1)}
+              >
+                ↓
+              </button>
+              <button
+                className="btn btn-outline-light btn-plain rounded-0"
+                type="button"
                 onClick={() => removeLink("social", index)}
               >
                 {t("删除")}
@@ -396,6 +426,24 @@ export default function SettingsForm({
                 placeholder="https://..."
                 aria-label={t("第 {n} 条页脚链接的地址", { n: index + 1 })}
               />
+              <button
+                className="btn btn-outline-light btn-plain rounded-0"
+                type="button"
+                aria-label={t("上移")}
+                disabled={index === 0}
+                onClick={() => moveLink("footerLinks", index, -1)}
+              >
+                ↑
+              </button>
+              <button
+                className="btn btn-outline-light btn-plain rounded-0"
+                type="button"
+                aria-label={t("下移")}
+                disabled={index === values.footerLinks.length - 1}
+                onClick={() => moveLink("footerLinks", index, 1)}
+              >
+                ↓
+              </button>
               <button
                 className="btn btn-outline-light btn-plain rounded-0"
                 type="button"

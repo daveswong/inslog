@@ -91,6 +91,8 @@
   "还没有绑定 Passkey。": "No Passkey bound yet.",
   "… · 绑于": "… · added",
   "删除": "Delete",
+  "上移": "Move up",
+  "下移": "Move down",
   "完成绑定（授权 10 分钟内有效）": "Finish binding (valid for 10 minutes)",
   "申请绑定新的 Passkey": "Request a new Passkey",
   "登录已过期，请重新登录后再试": "Session expired. Please sign in again.",

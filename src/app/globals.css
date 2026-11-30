@@ -861,14 +861,13 @@ pre.secret-key {
    放在标题后面，纯英文小写，无圆角、无底色、无动效 */
 .badge.post-badge {
   margin-left: 0.5rem;
-  padding: 0.1rem 0.35rem;
+  padding: 0.1rem;
   font-family: inherit;
   font-size: 0.7rem;
   font-weight: 500;
-  line-height: 1.4;
   letter-spacing: 0.02em;
   color: var(--muted);
-  background: transparent;
+  background: none;
   border: 1px solid var(--line);
   border-radius: 0;
   vertical-align: baseline;
