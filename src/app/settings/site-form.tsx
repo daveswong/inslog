@@ -2,7 +2,7 @@
 
 // 站点设置：四组平铺，一个保存按钮，只提交改过的字段
 import { useActionState, useEffect, useState, type ReactNode } from "react";
-import type { SettingsDoc, SocialLink } from "@/lib/types";
+import type { SearchVerification, SettingsDoc, SocialLink } from "@/lib/types";
 import { saveSiteSettings, type SettingsState } from "./actions";
 import ImageField from "./image-field";
 import type { ClientStorageProvider } from "@/lib/upload-client";
@@ -17,6 +17,7 @@ const initialState: SettingsState = { status: "idle", message: "" };
  * 用它做 React 的 key，删掉中间一条时节点不会错位、焦点不会跳到别的链接上。
  */
 type SocialRow = SocialLink & { id: string };
+type VerificationRow = SearchVerification & { id: string };
 
 type Values = {
   siteName: string;
@@ -25,6 +26,7 @@ type Values = {
   seoTitle: string;
   seoDescription: string;
   seoKeywords: string;
+  searchVerifications: VerificationRow[];
   postsPerPage: number;
   fontSize: number;
   autosaveMinutes: number;
@@ -41,6 +43,8 @@ let socialSeq = 0;
 const nextSocialId = () => `social-${++socialSeq}`;
 let footerSeq = 0;
 const nextFooterId = () => `footer-${++footerSeq}`;
+let verifySeq = 0;
+const nextVerifyId = () => `verify-${++verifySeq}`;
 
 /**
  * 把设置转成表单的值。
@@ -59,6 +63,11 @@ function toValues(settings: SettingsDoc, prev?: Values): Values {
     if (old && old.title === link.title && old.url === link.url) return old;
     return { ...link, id: nextFooterId() };
   });
+  const searchVerifications: VerificationRow[] = (settings.searchVerifications ?? []).map((item, index) => {
+    const old = prev?.searchVerifications[index];
+    if (old && old.title === item.title && old.token === item.token) return old;
+    return { ...item, id: nextVerifyId() };
+  });
   return {
     siteName: settings.siteName,
     description: settings.description,
@@ -66,6 +75,7 @@ function toValues(settings: SettingsDoc, prev?: Values): Values {
     seoTitle: settings.seoTitle,
     seoDescription: settings.seoDescription,
     seoKeywords: settings.seoKeywords,
+    searchVerifications,
     postsPerPage: settings.postsPerPage,
     fontSize: settings.fontSize,
     autosaveMinutes: settings.autosaveMinutes,
@@ -107,18 +117,19 @@ export default function SettingsForm({
     setValues((prev) => toValues(settings, prev));
   }, [settings]);
 
-  const linkKey = (key: "social" | "footerLinks") =>
-    JSON.stringify(values[key].map(({ title, url }) => ({ title, url })));
+  const listKey = (
+    key: "social" | "footerLinks" | "searchVerifications",
+    source: Values
+  ) =>
+    key === "searchVerifications"
+      ? JSON.stringify(
+          source.searchVerifications.map(({ title, token }) => ({ title, token }))
+        )
+      : JSON.stringify(source[key].map(({ title, url }) => ({ title, url })));
   const changed = (key: keyof Values) =>
-    key === "social" || key === "footerLinks"
-      ? linkKey(key) !== linkKeyInitial(key)
+    key === "social" || key === "footerLinks" || key === "searchVerifications"
+      ? listKey(key, values) !== listKey(key, initial)
       : values[key] !== initial[key];
-
-  function linkKeyInitial(key: "social" | "footerLinks") {
-    return JSON.stringify(
-      initial[key].map(({ title, url }) => ({ title, url }))
-    );
-  }
   const dirtyKeys = (Object.keys(initial) as (keyof Values)[]).filter(changed);
   const dirty = dirtyKeys.length > 0;
 
@@ -158,6 +169,27 @@ export default function SettingsForm({
     [list[index], list[target]] = [list[target], list[index]];
     set(group, list);
   };
+  const updateVerification = (
+    index: number,
+    key: keyof SearchVerification,
+    value: string
+  ) =>
+    set(
+      "searchVerifications",
+      values.searchVerifications.map((item, i) =>
+        i === index ? { ...item, [key]: value } : item
+      )
+    );
+  const addVerification = () =>
+    set("searchVerifications", [
+      ...values.searchVerifications,
+      { id: nextVerifyId(), title: "", token: "" },
+    ]);
+  const removeVerification = (index: number) =>
+    set(
+      "searchVerifications",
+      values.searchVerifications.filter((_, i) => i !== index)
+    );
 
   // 可见控件用 _ 前缀命名，避免和下面提交的隐藏字段同名
   return (
@@ -168,11 +200,15 @@ export default function SettingsForm({
           type="hidden"
           name={key}
           value={
-            key === "social" || key === "footerLinks"
+            key === "searchVerifications"
               ? JSON.stringify(
-                  values[key].map(({ title, url }) => ({ title, url }))
+                  values.searchVerifications.map(({ title, token }) => ({ title, token }))
                 )
-              : String(values[key])
+              : key === "social" || key === "footerLinks"
+                ? JSON.stringify(
+                    values[key].map(({ title, url }) => ({ title, url }))
+                  )
+                : String(values[key])
           }
         />
       ))}
@@ -246,6 +282,35 @@ export default function SettingsForm({
               placeholder={t("用逗号分隔")}
             />
           </div>
+          <div className="form-label">{t("搜索引擎验证")}</div>
+          {values.searchVerifications.map((item, index) => (
+            <div className="social-row d-flex flex-wrap" key={item.id}>
+              <input
+                className="search-input"
+                value={item.title}
+                onChange={(e) => updateVerification(index, "title", e.target.value)}
+                placeholder={t("标题，如 Google、百度")}
+                aria-label={t("第 {n} 条验证的标题", { n: index + 1 })}
+              />
+              <input
+                className="search-input"
+                value={item.token}
+                onChange={(e) => updateVerification(index, "token", e.target.value)}
+                placeholder={t("验证 token")}
+                aria-label={t("第 {n} 条验证的 token", { n: index + 1 })}
+              />
+              <button
+                className="btn btn-outline-light btn-plain rounded-0"
+                type="button"
+                onClick={() => removeVerification(index)}
+              >
+                {t("删除")}
+              </button>
+            </div>
+          ))}
+          <button className="btn btn-outline-light btn-plain rounded-0" type="button" onClick={addVerification}>
+            {t("添加")}
+          </button>
         </div>
       </section>
 

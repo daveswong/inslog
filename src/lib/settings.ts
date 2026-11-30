@@ -2,6 +2,7 @@ import { getDb } from "./mongodb";
 import {
   DEFAULT_SETTINGS,
   type FooterLinks,
+  type SearchVerification,
   type SettingsDoc,
   type SocialLinks,
 } from "./types";
@@ -54,6 +55,40 @@ export function normalizeVersionRetention(raw: unknown): number {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) return DEFAULT_SETTINGS.versionRetention;
   return Math.min(VERSION_MAX_RETENTION, Math.floor(n));
+}
+
+/** 验证 token 长度上限：正常 token 远短于此，防止误填整段内容 */
+const VERIFY_TOKEN_MAX = 500;
+
+/**
+ * 搜索引擎验证 token 的统一清洗：去空白和换行，剥掉尖括号与引号，限长。
+ * Next 输出到 meta 时会转义，这里再收一道，避免误填的标签混进 <head>。
+ */
+export function normalizeVerificationToken(raw: unknown): string {
+  return String(raw ?? "")
+    .replace(/[\r\n<>"']/g, "")
+    .trim()
+    .slice(0, VERIFY_TOKEN_MAX);
+}
+
+/**
+ * 验证列表统一清洗：标题纯文本、token 去危险字符，空项丢掉。
+ * 条数不设上限——写多少条都是站长自己决定，程序只保证存进去的是干净值。
+ */
+export function normalizeSearchVerifications(raw: unknown): SearchVerification[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> =>
+      Boolean(item && typeof item === "object")
+    )
+    .map((item) => ({
+      title: String(item.title ?? "")
+        .replace(/[\r\n<>]/g, "")
+        .trim()
+        .slice(0, 80),
+      token: normalizeVerificationToken(item.token),
+    }))
+    .filter((item) => item.title && item.token);
 }
 import { getEnvValue } from "./env-config";
 import { readSettingsFile, writeSettingsFile, type SettingsFileShape } from "./settings-file";
@@ -180,6 +215,7 @@ function sanitizeSettings(raw: SettingsFileShape): SettingsDoc {
     seoTitle: text(rest.seoTitle),
     seoDescription: text(rest.seoDescription),
     seoKeywords: text(rest.seoKeywords),
+    searchVerifications: normalizeSearchVerifications(rest.searchVerifications),
     social: normalizeSocial(rest.social),
     footerLinks: normalizeFooterLinks(rest.footerLinks),
     favicon: text(rest.favicon),
@@ -233,6 +269,7 @@ export async function getSettings(): Promise<SettingsDoc> {
         fontSize: normalizeFontSize(doc.fontSize),
         autosaveMinutes: normalizeAutosaveMinutes(doc.autosaveMinutes),
         versionRetention: normalizeVersionRetention(doc.versionRetention),
+        searchVerifications: normalizeSearchVerifications(doc.searchVerifications),
         updatedAt: doc.updatedAt ?? new Date(0),
       } as SettingsDoc;
     }

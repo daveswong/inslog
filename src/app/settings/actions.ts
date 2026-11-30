@@ -5,6 +5,7 @@ import { isLoggedIn } from "@/lib/auth";
 import {
   normalizeAutosaveMinutes,
   normalizeFontSize,
+  normalizeSearchVerifications,
   normalizeVersionRetention,
   safeLinkUrl,
   saveSettings,
@@ -70,6 +71,15 @@ export async function saveSiteSettings(
     }
     if (has("versionRetention")) {
       changes.versionRetention = normalizeVersionRetention(value("versionRetention"));
+    }
+    if (has("searchVerifications")) {
+      let list: unknown;
+      try {
+        list = JSON.parse(value("searchVerifications"));
+      } catch {
+        return { status: "error", message: t("验证信息格式不对") };
+      }
+      changes.searchVerifications = normalizeSearchVerifications(list);
     }
     // 社交链接和页脚链接共用同一套清洗：标题当纯文本、网址过白名单。
     // 用户即使填进来 <script> 或 javascript: 开头的地址，也存不进去，

@@ -31,6 +31,22 @@ export async function generateMetadata(): Promise<Metadata> {
   const images = s.ogImage
     ? [s.ogImage]
     : [new URL("/icon-color.png", siteUrl).toString()];
+  // 搜索引擎验证：标题由站长自己标记，映射成引擎要求的 meta name 后输出。
+  // 标题本身就是标准 meta name（或别的自定义名）时原样输出。
+  const engineNames: [RegExp, string][] = [
+    [/google|谷歌/i, "google-site-verification"],
+    [/baidu|百度/i, "baidu-site-verification"],
+    [/bing|必应/i, "msvalidate.01"],
+    [/yandex/i, "yandex-verification"],
+    [/360|奇虎/i, "360-site-verification"],
+    [/sogou|搜狗/i, "sogou-site-verification"],
+  ];
+  const verification: Record<string, string> = {};
+  for (const item of s.searchVerifications) {
+    if (!item.title || !item.token) continue;
+    const hit = engineNames.find(([re]) => re.test(item.title));
+    verification[hit ? hit[1] : item.title] = item.token;
+  }
 
   // 设置页填了就用填的，没填用仓库里的默认图标：
   // 白底黑字做标签栏图标，黑底白字给 iOS，渐变彩色留给分享卡片
@@ -60,6 +76,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     keywords,
+    other: verification,
     authors: s.author ? [{ name: s.author }] : undefined,
     icons,
     // 首页的规范地址。带着 ?page=2、?tag=xxx 的那些页面由各自的

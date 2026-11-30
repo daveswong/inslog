@@ -65,6 +65,12 @@ export type SocialLinks = SocialLink[];
 export type FooterLink = SocialLink;
 export type FooterLinks = FooterLink[];
 
+/** 一条搜索引擎验证：标题由站长自己标记是哪个引擎，token 输出到 meta 标签 */
+export interface SearchVerification {
+  title: string;
+  token: string;
+}
+
 export interface SettingsDoc {
   _id: "site";
   siteName: string;
@@ -73,6 +79,8 @@ export interface SettingsDoc {
   seoTitle: string;
   seoDescription: string;
   seoKeywords: string;
+  /** 搜索引擎站点验证：标题自己标记，token 输出 meta；数量不限 */
+  searchVerifications: SearchVerification[];
   social: SocialLinks;
   /** 页脚另起一行的链接（标题 + 网址），如 ICP 备案号 */
   footerLinks: FooterLinks;
@@ -103,6 +111,7 @@ export const DEFAULT_SETTINGS: Omit<SettingsDoc, "updatedAt"> = {
   seoTitle: "",
   seoDescription: "",
   seoKeywords: "",
+  searchVerifications: [],
   social: [],
   footerLinks: [],
   favicon: "",
