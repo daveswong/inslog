@@ -10,6 +10,7 @@ import { mailReady } from "@/lib/change-request";
 import PasskeyManager from "./passkey-manager";
 import TotpManager from "./totp-manager";
 import BackupPanel from "./backup-panel";
+import ExportPanel from "./export-panel";
 import LanguageSelect from "./language-select";
 import SettingsForm from "./site-form";
 import ThemeToggle from "./theme-toggle";
@@ -66,6 +67,13 @@ export default async function SettingsPage() {
     </>
   );
 
+  const writingExtras = (
+    <>
+      <div className="form-label">{t("文章导出")}</div>
+      <ExportPanel />
+    </>
+  );
+
   return (
     <main className="container mx-auto py-5 col-xl-9 col-xxl-6">
       <header className="site-head">
@@ -91,6 +99,7 @@ export default async function SettingsPage() {
         settings={settings}
         appearanceExtras={appearanceExtras}
         securityExtras={securityExtras}
+        writingExtras={writingExtras}
         storageProvider={storageProvider}
       />
 

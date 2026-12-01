@@ -561,5 +561,9 @@
   "如果不是你，请立刻登录后修改登录凭据，并检查是否有多余的 Passkey。": "If it wasn't you, sign in now to change your credentials and check for unfamiliar Passkeys.",
   "时间": "Time",
   "{site}：登录提醒": "{site}: sign-in notice",
-  "正文字号（像素）": "Body font size (px)"
+  "正文字号（像素）": "Body font size (px)",
+  "文章导出": "Export posts",
+  "下载 Markdown": "Download Markdown",
+  "正在导出…": "Exporting…",
+  "导出失败，请稍后再试": "Export failed, please try again"
 }

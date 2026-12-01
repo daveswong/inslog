@@ -95,6 +95,8 @@ type Props = {
   appearanceExtras?: ReactNode;
   /** 安全组里的 Passkey / 验证器管理（各自的操作，不进表单） */
   securityExtras?: ReactNode;
+  /** 阅读与写作组里的独立操作（如 Markdown 导出，不进表单） */
+  writingExtras?: ReactNode;
   /** 当前图片存储方案，决定上传走哪条路 */
   storageProvider: ClientStorageProvider;
 };
@@ -103,6 +105,7 @@ export default function SettingsForm({
   settings,
   appearanceExtras,
   securityExtras,
+  writingExtras,
   storageProvider,
 }: Props) {
   const t = useT();
@@ -416,6 +419,7 @@ export default function SettingsForm({
             </div>
           </div>
         </div>
+        {writingExtras && <div className="settings-extras">{writingExtras}</div>}
       </section>
 
       <section className="section">
